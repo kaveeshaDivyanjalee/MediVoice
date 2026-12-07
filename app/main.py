@@ -181,6 +181,46 @@ def recent_events():
     return list(events)
 
 
+@app.get("/api/staff/data")
+def staff_data():
+    """Everything the staff dashboard needs, in one call: doctors, every session
+    (past 7 days + the coming days) with how full it is, all bookings, and recent calls.
+    The dashboard builds its patient list and statistics from this."""
+    conn = get_conn()
+    doctors_rows = conn.execute("SELECT * FROM doctors ORDER BY id").fetchall()
+    sessions_rows = conn.execute(
+        """SELECT s.*,
+                  (SELECT COUNT(*) FROM bookings b WHERE b.session_id=s.id AND b.status='confirmed') AS booked,
+                  (SELECT COUNT(*) FROM bookings b WHERE b.session_id=s.id AND b.status='cancelled') AS cancelled
+           FROM sessions s
+           WHERE s.date >= date('now','localtime','-7 day')
+           ORDER BY s.date, s.start_time""").fetchall()
+    booking_rows = conn.execute(
+        """SELECT b.*, d.name AS doctor, d.specialty, d.fee_lkr,
+                  s.start_time AS session_start, s.end_time AS session_end
+           FROM bookings b
+           JOIN doctors d ON d.id = b.doctor_id
+           LEFT JOIN sessions s ON s.id = b.session_id
+           ORDER BY b.created_at DESC""").fetchall()
+    conn.close()
+    return {
+        "now": datetime.now().isoformat(timespec="seconds"),
+        "doctors": [{**dict(d), "schedule": _schedule_text(d)} for d in doctors_rows],
+        "sessions": [dict(s) for s in sessions_rows],
+        "bookings": [dict(b) for b in booking_rows],
+        "events": list(events),
+    }
+
+
+@app.post("/api/bookings/{booking_id}/cancel")
+def staff_cancel(booking_id: str):
+    """Staff cancels a booking from the dashboard (same rules as the voice agent)."""
+    import json as _json
+
+    from app.tools import cancel_appointment
+    return _json.loads(cancel_appointment(booking_id))
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", **check_brain()}

@@ -3,207 +3,806 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MediVoice</title>
+<title>MediVoice · AI Clinic Receptionist</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f4f7f6; --panel: #ffffff; --ink: #14302b; --muted: #5d7570;
-    --brand: #0f766e; --brand-soft: #d9f0ec; --accent: #e11d48;
-    --line: #e2e9e7; --user: #0f766e; --bot: #eef3f2;
+    --paper: #f4f2ec; --card: #ffffff; --ink: #10282b; --muted: #627477; --line: #e5e1d7;
+    --teal: #0b7a72; --teal-d: #075a54; --teal-soft: #e0f1ee; --teal-glow: rgba(11,122,114,.18);
+    --coral: #ef5f4a; --coral-soft: #fde8e3; --gold: #e8a13a; --gold-soft: #fdf1dc;
+    --radius: 20px; --shadow: 0 1px 2px rgba(16,40,43,.04), 0 8px 28px rgba(16,40,43,.07);
+    --font: "Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: Inter, "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+    margin: 0; color: var(--ink); font-family: var(--font); font-size: 15px;
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #dff0ec 0%, transparent 60%),
+      radial-gradient(900px 400px at 110% 0%, #fbe9df 0%, transparent 55%),
+      var(--paper);
+    display: flex; flex-direction: column; min-height: 100vh;
   }
+
+  /* ---------------- header ---------------- */
   header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 16px 24px; background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px clamp(16px, 3vw, 32px);
   }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
-  .logo span.dot { width: 30px; height: 30px; border-radius: 9px; background: var(--brand);
-                   display: grid; place-items: center; color: #fff; font-size: 16px; }
-  header a { color: var(--brand); text-decoration: none; font-weight: 600; font-size: 14px; }
-  main { max-width: 820px; margin: 0 auto; padding: 20px 16px 40px; }
-  .status { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
-  .status b.ok { color: var(--brand); } .status b.bad { color: var(--accent); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(145deg, var(--teal), var(--teal-d)); color: #fff;
+    box-shadow: 0 6px 16px var(--teal-glow);
+  }
+  .brand-name { font-weight: 800; font-size: 19px; letter-spacing: -.02em; }
+  .brand-sub { font-size: 12.5px; color: var(--muted); }
+  .nav-link {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px;
+    color: var(--teal-d); background: rgba(255,255,255,.7); border: 1px solid var(--line);
+    text-decoration: none; font-weight: 600; font-size: 13.5px; backdrop-filter: blur(6px);
+  }
+  .nav-link:hover { background: #fff; }
 
-  .chat {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    height: 52vh; min-height: 320px; overflow-y: auto; padding: 18px;
-    display: flex; flex-direction: column; gap: 12px;
+  /* ---------------- layout ---------------- */
+  .layout {
+    flex: 1; width: 100%; max-width: 1240px; margin: 0 auto;
+    padding: 4px clamp(16px, 3vw, 32px) 24px;
+    display: grid; grid-template-columns: 360px 1fr; gap: 20px; min-height: 0;
   }
-  .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; font-size: 15px; }
-  .msg.user { align-self: flex-end; background: var(--user); color: #fff; border-bottom-right-radius: 4px; }
-  .msg.bot  { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 4px; }
-  .meta { font-size: 11.5px; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .msg.user .meta { color: #cdeee8; }
-  .chip { background: #fff; border: 1px solid var(--line); padding: 1px 7px; border-radius: 99px; }
-  .msg.user .chip { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.3); }
-  .hint { color: var(--muted); text-align: center; margin: auto; font-size: 14px; line-height: 1.7; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
 
-  .controls { margin-top: 16px; display: grid; gap: 12px; }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  select, input[type=text] {
-    font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
+  /* ---------------- agent panel (left) ---------------- */
+  .agent {
+    padding: 22px 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+    position: sticky; top: 16px; align-self: start;
   }
-  input[type=text] { flex: 1; min-width: 180px; }
-  button {
-    font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 16px;
-    cursor: pointer; background: var(--brand-soft); color: var(--brand);
+  .status-pill {
+    align-self: stretch; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+    background: #f8f7f3; border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; line-height: 1.35;
   }
-  #talk {
-    width: 100%; padding: 18px; font-size: 17px; background: var(--brand); color: #fff;
-    border-radius: 14px; user-select: none; touch-action: none; transition: transform .1s;
+  .status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #b9c2c2; flex: none; }
+  .status-pill.ok .dot { background: #22a06b; box-shadow: 0 0 0 4px rgba(34,160,107,.15); }
+  .status-pill.bad .dot { background: var(--coral); box-shadow: 0 0 0 4px rgba(239,95,74,.15); }
+
+  /* avatar */
+  .avatar-wrap { position: relative; width: 236px; height: 236px; --lvl: 0; --mouth: 0; }
+  .ring {
+    position: absolute; inset: 18px; border-radius: 50%; border: 2px solid var(--teal);
+    opacity: 0; transition: opacity .3s;
   }
-  #talk.recording { background: var(--accent); transform: scale(.99); }
-  #talk:disabled { opacity: .6; cursor: wait; }
-  .small { font-size: 12.5px; color: var(--muted); }
-  @media (max-width: 600px) { .msg { max-width: 92%; } }
+  .avatar-wrap.listening .ring { opacity: .55; animation: ripple 1.8s ease-out infinite; }
+  .avatar-wrap.listening .ring.r2 { animation-delay: .6s; }
+  .avatar-wrap.listening .ring.r3 { animation-delay: 1.2s; }
+  .avatar-wrap.listening .halo { transform: scale(calc(1 + var(--lvl) * .12)); background: radial-gradient(circle, rgba(239,95,74,.22), transparent 70%); }
+  @keyframes ripple { from { transform: scale(.92); opacity: .55; } to { transform: scale(1.18); opacity: 0; } }
+  .halo {
+    position: absolute; inset: 0; border-radius: 50%; transition: transform .08s linear, background .3s;
+    background: radial-gradient(circle, var(--teal-glow), transparent 70%);
+  }
+  .avatar-wrap.speaking .halo { transform: scale(calc(1 + var(--mouth) * .08)); }
+  .avatar-svg { position: absolute; inset: 18px; width: 200px; height: 200px; border-radius: 50%;
+                box-shadow: 0 10px 30px rgba(16,40,43,.16); }
+  .avatar-svg .head { transform-origin: 100px 150px; transition: transform .6s ease; }
+  .avatar-wrap.thinking .head { transform: rotate(-4deg); }
+  .avatar-wrap.listening .head { transform: rotate(3deg); }
+  .avatar-svg .body { animation: breathe 4.5s ease-in-out infinite; transform-origin: 100px 200px; }
+  @keyframes breathe { 50% { transform: scaleY(1.015); } }
+  .think-bubble {
+    position: absolute; top: 8px; right: 4px; display: flex; gap: 5px; padding: 9px 12px; border-radius: 16px;
+    background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(6px) scale(.9); transition: all .25s;
+  }
+  .think-bubble span { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: bounce 1.1s infinite; }
+  .think-bubble span:nth-child(2) { animation-delay: .15s; } .think-bubble span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 70%, 100% { transform: translateY(0); opacity: .5; } 35% { transform: translateY(-5px); opacity: 1; } }
+  .avatar-wrap.thinking .think-bubble { opacity: 1; transform: none; }
+
+  .agent-name { text-align: center; }
+  .agent-name b { font-size: 20px; letter-spacing: -.02em; }
+  .agent-name div { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .state-label {
+    font-size: 13.5px; font-weight: 600; color: var(--teal-d); background: var(--teal-soft);
+    padding: 6px 14px; border-radius: 99px; min-width: 150px; text-align: center; transition: all .2s;
+  }
+  .state-label.listening { background: var(--coral-soft); color: #b8402e; }
+  .state-label.thinking { background: var(--gold-soft); color: #94600f; }
+
+  /* language segmented control */
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%;
+         background: #f3f1ea; padding: 4px; border-radius: 14px; border: 1px solid var(--line); }
+  .seg button {
+    font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted);
+    padding: 8px 4px; border-radius: 10px; cursor: pointer; transition: all .15s;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: #fff; color: var(--teal-d); box-shadow: 0 1px 4px rgba(16,40,43,.12); }
+
+  /* talk button */
+  .talk {
+    width: 100%; border: 0; cursor: pointer; font: inherit; color: #fff; user-select: none; touch-action: none;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 16px; border-radius: 18px; font-size: 16px; font-weight: 700;
+    background: linear-gradient(145deg, #0d8a81, var(--teal-d));
+    box-shadow: 0 10px 24px var(--teal-glow), inset 0 1px 0 rgba(255,255,255,.2);
+    transition: transform .12s, box-shadow .2s, background .2s;
+  }
+  .talk:hover { transform: translateY(-1px); }
+  .talk:active, .talk.recording { transform: scale(.985); }
+  .talk.recording { background: linear-gradient(145deg, #f2715d, #d44a35); box-shadow: 0 10px 28px rgba(239,95,74,.35); }
+  .talk:disabled { opacity: .65; cursor: progress; transform: none; }
+  .talk .mic { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; }
+  .kbd-hint { font-size: 12px; color: var(--muted); margin-top: -4px; }
+  kbd { font: 600 11px var(--font); background: #fff; border: 1px solid var(--line); border-bottom-width: 2px;
+        padding: 1px 6px; border-radius: 6px; color: var(--ink); }
+  .ghost {
+    font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: transparent;
+    border: 1px dashed var(--line); padding: 8px 14px; border-radius: 12px; cursor: pointer; width: 100%;
+  }
+  .ghost:hover { color: var(--teal-d); border-color: var(--teal); background: var(--teal-soft); }
+
+  /* ---------------- conversation (right) ---------------- */
+  .convo { display: flex; flex-direction: column; min-height: 0; height: calc(100vh - 100px); min-height: 520px; overflow: hidden; }
+  .convo-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 20px; border-bottom: 1px solid var(--line);
+  }
+  .convo-head h2 { margin: 0; font-size: 15px; letter-spacing: -.01em; }
+  .convo-head .sub { font-size: 12px; color: var(--muted); }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none; }
+  .switch input { display: none; }
+  .switch .track { width: 34px; height: 20px; border-radius: 99px; background: #d9dcd6; position: relative; transition: background .2s; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch input:checked + .track { background: var(--teal); }
+  .switch input:checked + .track::after { transform: translateX(14px); }
+
+  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+  .row { display: flex; gap: 10px; align-items: flex-end; animation: rise .25s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .row.user { justify-content: flex-end; }
+  .mini { width: 32px; height: 32px; border-radius: 50%; flex: none; overflow: hidden; box-shadow: 0 2px 6px rgba(16,40,43,.15); }
+  .mini svg { display: block; }
+  .bubble { max-width: min(560px, 80%); padding: 11px 15px; border-radius: 18px; line-height: 1.55; }
+  .row.bot .bubble { background: #f4f6f4; border: 1px solid #e9ece8; border-bottom-left-radius: 6px; }
+  .row.user .bubble { background: linear-gradient(145deg, #0d8a81, var(--teal-d)); color: #fff; border-bottom-right-radius: 6px; }
+  .row.error .bubble { background: var(--coral-soft); border-color: #f6cfc6; color: #8d2f21; }
+  .lang-tag { display: block; font-size: 11px; font-weight: 600; opacity: .75; margin-top: 4px; text-align: right; }
+  .chips { display: none; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  body.show-details .chips { display: flex; }
+  .chip { font-size: 11px; background: #fff; border: 1px solid var(--line); color: var(--muted); padding: 2px 8px; border-radius: 99px; }
+  .row.user .chip { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.25); color: #e3f5f2; }
+
+  /* rich cards inside the chat */
+  .rich { display: grid; gap: 10px; margin-left: 42px; max-width: 560px; animation: rise .3s ease; }
+  .doc-card { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 14px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+  .doc-ava { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px; }
+  .doc-card h4 { margin: 0; font-size: 15px; }
+  .doc-card .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .date-chip { font-size: 12px; padding: 5px 10px; border-radius: 10px; background: var(--teal-soft); color: var(--teal-d); font-weight: 600; cursor: pointer; border: 0; font-family: inherit; }
+  .date-chip:hover { background: #cfe9e4; }
+  .date-chip small { font-weight: 500; opacity: .75; }
+  .ticket {
+    position: relative; overflow: hidden; border-radius: 18px; color: #fff; padding: 18px 20px;
+    background: linear-gradient(135deg, #0d8a81 0%, #075a54 100%);
+    box-shadow: 0 12px 30px var(--teal-glow);
+  }
+  .ticket::before, .ticket::after { content: ""; position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: var(--card); transform: translateY(-50%); }
+  .ticket::before { left: -11px; } .ticket::after { right: -11px; }
+  .ticket .top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
+  .ticket .q { display: flex; align-items: baseline; gap: 14px; margin: 8px 0 12px; }
+  .ticket .q b { font-size: 44px; line-height: 1; letter-spacing: -.03em; }
+  .ticket .q span { font-size: 13px; opacity: .9; }
+  .ticket .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; border-top: 1px dashed rgba(255,255,255,.35); padding-top: 12px; }
+  .ticket .grid div { font-size: 11px; opacity: .8; } .ticket .grid div b { display: block; font-size: 14px; opacity: 1; margin-top: 2px; }
+  .cancel-card { padding: 12px 14px; border-radius: 14px; background: var(--coral-soft); color: #8d2f21; font-size: 13.5px; font-weight: 600; }
+
+  /* empty state */
+  .welcome { margin: auto; text-align: center; max-width: 520px; padding: 20px; }
+  .welcome h3 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.02em; }
+  .welcome p { color: var(--muted); margin: 0 0 18px; line-height: 1.6; }
+  .suggest { display: grid; gap: 8px; }
+  .suggest button {
+    font: inherit; text-align: left; font-size: 14px; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+    background: #fafaf7; border: 1px solid var(--line); color: var(--ink); display: flex; gap: 10px; align-items: center;
+    transition: all .15s;
+  }
+  .suggest button:hover { border-color: var(--teal); background: var(--teal-soft); }
+  .suggest .flag { font-size: 11px; font-weight: 700; color: var(--teal-d); background: var(--teal-soft); padding: 2px 7px; border-radius: 6px; flex: none; }
+
+  /* composer */
+  .composer { display: flex; gap: 10px; padding: 14px; border-top: 1px solid var(--line); background: #fcfbf8; }
+  .composer input {
+    flex: 1; min-width: 0; font: inherit; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: #fff; outline: none;
+  }
+  .composer input:focus { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-glow); }
+  .send {
+    font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 0 18px; cursor: pointer;
+    background: var(--ink); color: #fff; display: flex; align-items: center; gap: 8px;
+  }
+  .send:disabled { opacity: .5; cursor: progress; }
+
+  @media (max-width: 920px) {
+    .layout { grid-template-columns: 1fr; }
+    .agent { position: static; display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 12px 16px; }
+    .agent .avatar-wrap { width: 130px; height: 130px; grid-row: span 3; }
+    .agent .avatar-svg { inset: 10px; width: 110px; height: 110px; }
+    .agent .ring { inset: 10px; }
+    .agent .think-bubble { top: 0; right: -6px; padding: 6px 8px; }
+    .agent-name { text-align: left; }
+    .status-pill, .seg, .talk, .kbd-hint, .ghost { grid-column: 1 / -1; }
+    .kbd-hint { display: none; }
+    .convo { height: 70vh; }
+  }
+  @media (max-width: 520px) {
+    .brand-sub, .nav-link span { display: none; }
+    .bubble { max-width: 88%; }
+    .rich { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><span class="dot">✚</span> MediVoice <span class="small">· AI clinic receptionist</span></div>
-  <a href="/dashboard" target="_blank">Open staff dashboard →</a>
+  <div class="brand">
+    <div class="brand-mark">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">MediVoice</div>
+      <div class="brand-sub">AI clinic receptionist · English · සිංහල · தமிழ்</div>
+    </div>
+  </div>
+  <a class="nav-link" href="/dashboard" target="_blank">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    <span>Staff dashboard</span>
+  </a>
 </header>
 
-<main>
-  <div class="status" id="status">Checking system…</div>
+<div class="layout">
+  <!-- ============ the receptionist ============ -->
+  <aside class="card agent">
+    <div class="status-pill" id="status"><span class="dot"></span><span id="statusText">Checking system…</span></div>
 
-  <div class="chat" id="chat">
-    <div class="hint" id="hint">
-      Hold the button and speak in <b>English</b>, <b>සිංහල</b> or <b>தமிழ்</b>.<br>
-      Try: “I want to see a skin doctor tomorrow” ·
-      “හෙට ළමා වෛද්‍යවරයෙක් හමුවෙන්න ඕනේ” ·
-      “நாளைக்கு Dr. Perera-வை பார்க்க வேண்டும்”
+    <div class="avatar-wrap" id="avatar">
+      <div class="halo"></div>
+      <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <svg class="avatar-svg" viewBox="0 0 200 200" aria-label="Medi, the AI receptionist">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8efe9"/><stop offset="1" stop-color="#b7e0d8"/></linearGradient>
+          <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d8a81"/><stop offset="1" stop-color="#075a54"/></linearGradient>
+          <clipPath id="circle"><circle cx="100" cy="100" r="100"/></clipPath>
+        </defs>
+        <g clip-path="url(#circle)">
+          <rect width="200" height="200" fill="url(#bg)"/>
+          <circle cx="30" cy="40" r="26" fill="#fff" opacity=".25"/>
+          <!-- body -->
+          <g class="body">
+            <path d="M28 200c4-34 30-52 72-52s68 18 72 52z" fill="url(#coat)"/>
+            <path d="M82 150l18 26 18-26c-5-2-11-3-18-3s-13 1-18 3z" fill="#f6f4ee"/>
+            <rect x="90" y="128" width="20" height="24" rx="8" fill="#b97a52"/>
+            <g transform="translate(132 172)"><rect x="-9" y="-9" width="18" height="18" rx="5" fill="#fff"/><path d="M0-5v10M-5 0h10" stroke="#ef5f4a" stroke-width="3" stroke-linecap="round"/></g>
+          </g>
+          <!-- head -->
+          <g class="head"><g data-part="nod">
+            <path d="M60 66c0-26 18-40 40-40s40 14 40 40v12H60z" fill="#2a1c15"/>
+            <circle cx="100" cy="30" r="15" fill="#2a1c15"/>
+            <ellipse cx="62" cy="102" rx="7" ry="10" fill="#c48760"/>
+            <ellipse cx="138" cy="102" rx="7" ry="10" fill="#c48760"/>
+            <ellipse cx="100" cy="100" rx="38" ry="44" fill="#cf9269"/>
+            <path d="M62 86c6-26 22-38 40-38 20 0 34 12 38 34-14-8-30-20-38-30-8 14-22 26-40 34z" fill="#2a1c15"/>
+            <!-- brows (moved by the animation code) -->
+            <path data-part="browL" d="M77 89q8-5 16-1" stroke="#2a1c15" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+            <path data-part="browR" d="M107 88q8-4 16 1" stroke="#2a1c15" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+            <!-- eyes: white, then iris + pupil that can look around, then lids for blinking -->
+            <g data-part="eyes">
+              <ellipse cx="86" cy="104" rx="6.8" ry="7.4" fill="#fff"/>
+              <ellipse cx="114" cy="104" rx="6.8" ry="7.4" fill="#fff"/>
+              <g data-part="look">
+                <circle cx="86" cy="104.5" r="4.4" fill="#4a2c1d"/><circle cx="86" cy="104.5" r="2.3" fill="#120b08"/><circle cx="87.6" cy="102.8" r="1.3" fill="#fff"/>
+                <circle cx="114" cy="104.5" r="4.4" fill="#4a2c1d"/><circle cx="114" cy="104.5" r="2.3" fill="#120b08"/><circle cx="115.6" cy="102.8" r="1.3" fill="#fff"/>
+              </g>
+            </g>
+            <rect data-part="lidL" x="78" y="95" width="16" height="0" fill="#cf9269"/>
+            <rect data-part="lidR" x="106" y="95" width="16" height="0" fill="#cf9269"/>
+            <path data-part="lashL" d="M79 96.4q7-4 14 0" stroke="#2a1c15" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <path data-part="lashR" d="M107 96.4q7-4 14 0" stroke="#2a1c15" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <ellipse data-part="cheekL" cx="76" cy="120" rx="7" ry="4" fill="#ef5f4a" opacity=".18"/>
+            <ellipse data-part="cheekR" cx="124" cy="120" rx="7" ry="4" fill="#ef5f4a" opacity=".18"/>
+            <path d="M98 108q2 8 0 12" stroke="#a96a45" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <!-- mouth shapes: only one is shown at a time -->
+            <g class="mouths">
+              <path data-mouth="rest" d="M89 131q11 9 22 0" stroke="#7a2e24" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <g data-mouth="grin" style="display:none"><path d="M86 128q14 15 28 0z" fill="#6b211b" stroke="#7a2e24" stroke-width="2" stroke-linejoin="round"/><path d="M88 129.5h24l-1.6 3h-20.8z" fill="#fff"/></g>
+              <g data-mouth="small" style="display:none"><ellipse cx="100" cy="133" rx="6.5" ry="3.4" fill="#6b211b"/></g>
+              <g data-mouth="a" style="display:none"><ellipse cx="100" cy="134" rx="9" ry="7.5" fill="#6b211b"/><path d="M93 129.5h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="100" cy="138.5" rx="5" ry="2.6" fill="#e0716a"/></g>
+              <g data-mouth="o" style="display:none"><ellipse cx="100" cy="134" rx="5.4" ry="6.6" fill="#6b211b" stroke="#7a2e24" stroke-width="1.6"/></g>
+              <g data-mouth="ee" style="display:none"><rect x="88" y="129.5" width="24" height="8" rx="4" fill="#6b211b"/><rect x="90" y="130.3" width="20" height="3" rx="1.2" fill="#fff"/></g>
+            </g>
+            <!-- headset -->
+            <path d="M58 100c0-34 18-58 42-58s42 24 42 58" stroke="#33454a" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <rect x="52" y="92" width="12" height="22" rx="6" fill="#33454a"/>
+            <rect x="136" y="92" width="12" height="22" rx="6" fill="#33454a"/>
+            <path d="M58 112c0 18 12 26 28 26" stroke="#33454a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <circle cx="88" cy="138" r="4" fill="#0b7a72"/>
+          </g></g>
+        </g>
+      </svg>
+      <div class="think-bubble"><span></span><span></span><span></span></div>
     </div>
-  </div>
 
-  <div class="controls">
-    <button id="talk">🎤 Hold to talk (or hold the Space bar)</button>
-    <div class="row">
-      <label class="small" for="lang">Language</label>
-      <select id="lang">
-        <option value="auto">Auto-detect</option>
-        <option value="en">English</option>
-        <option value="si">සිංහල (Sinhala)</option>
-        <option value="ta">தமிழ் (Tamil)</option>
-      </select>
-      <input type="text" id="textInput" placeholder="…or type a message and press Enter">
-      <button id="send">Send</button>
-      <button id="reset" title="Start a new conversation">New call</button>
+    <div class="agent-name">
+      <b>Medi</b>
+      <div>Your clinic receptionist</div>
     </div>
-  </div>
-</main>
+    <div class="state-label" id="stateLabel">Ready to help</div>
+
+    <div class="seg" id="langSeg" role="radiogroup" aria-label="Language">
+      <button data-lang="auto" class="on">Auto</button>
+      <button data-lang="en">English</button>
+      <button data-lang="si">සිංහල</button>
+      <button data-lang="ta">தமிழ்</button>
+    </div>
+
+    <button class="talk" id="talk">
+      <span class="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <span id="talkText">Hold to talk</span>
+    </button>
+    <div class="kbd-hint">or hold <kbd>Space</kbd> anywhere on the page</div>
+    <button class="ghost" id="reset">↻ Start a new call</button>
+  </aside>
+
+  <!-- ============ conversation ============ -->
+  <section class="card convo">
+    <div class="convo-head">
+      <div>
+        <h2>Conversation</h2>
+        <div class="sub" id="callId"></div>
+      </div>
+      <label class="switch" title="Show timings, tools and models under each message">
+        <input type="checkbox" id="details"><span class="track"></span> Technical details
+      </label>
+    </div>
+
+    <div class="messages" id="chat">
+      <div class="welcome" id="welcome">
+        <h3>Ayubowan · Vanakkam · Hello 👋</h3>
+        <p>I can find a doctor, check their sessions, book or cancel an appointment, and answer questions about the clinic. Hold the button and speak, or tap an example:</p>
+        <div class="suggest">
+          <button data-text="I want to see a heart doctor"><span class="flag">EN</span> I want to see a heart doctor</button>
+          <button data-text="හෙට ළමා වෛද්‍යවරයෙක් හමුවෙන්න ඕනේ"><span class="flag">සිං</span> හෙට ළමා වෛද්‍යවරයෙක් හමුවෙන්න ඕනේ</button>
+          <button data-text="தோல் மருத்துவர் யார் இருக்கிறார்கள்?"><span class="flag">த</span> தோல் மருத்துவர் யார் இருக்கிறார்கள்?</button>
+          <button data-text="What time does the clinic open?"><span class="flag">EN</span> What time does the clinic open?</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="composer" id="composer">
+      <input type="text" id="textInput" placeholder="Type a message in English, සිංහල or தமிழ்…" autocomplete="off">
+      <button class="send" id="send" type="submit">Send
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+  </section>
+</div>
 
 <script>
-// ---------- session (one "phone call") ----------
-let sessionId = "s-" + Math.random().toString(36).slice(2, 10);
+// =====================================================================
+// state
+// =====================================================================
+let sessionId = newSessionId();
+let currentLang = "auto";
 const chat = document.getElementById("chat");
 const talkBtn = document.getElementById("talk");
-const langSel = document.getElementById("lang");
+const talkText = document.getElementById("talkText");
+const sendBtn = document.getElementById("send");
+const avatar = document.getElementById("avatar");
+const stateLabel = document.getElementById("stateLabel");
 const TARGET_RATE = 16000;   // Whisper wants 16 kHz
+const AVATAR_MINI = document.querySelector(".avatar-svg").outerHTML.replace('class="avatar-svg"', 'width="32" height="32"');
+const DOC_COLORS = ["#0b7a72", "#ef5f4a", "#6b5bd6", "#e8a13a", "#2a82c9", "#c2477a"];
 
-// ---------- health check ----------
-fetch("/api/health").then(r => r.json()).then(h => {
-  const s = document.getElementById("status");
-  if (h.provider === "gemini") {
-    if (!h.gemini_key_set) s.innerHTML = '<b class="bad">No Gemini API key.</b> Add GEMINI_API_KEY to medivoice/.env, then restart.';
-    else if (!h.gemini_package) s.innerHTML = '<b class="bad">google-genai is not installed.</b> Run: pip install -r requirements.txt';
-    else {
-      const fb = !h.fallback ? "off"
-        : (h.local.ollama_running && h.local.model_downloaded) ? `local ${h.local.model}` : "Ollama not running";
-      s.innerHTML = `<b class="ok">● Ready</b> · Brain + ears: ${h.model} (cloud, Gemini) · fallback: ${fb}`;
-    }
-  }
-  else if (!h.ollama_running) s.innerHTML = '<b class="bad">Ollama is not running.</b> Start it, then refresh.';
-  else if (!h.model_downloaded) s.innerHTML = `<b class="bad">Model ${h.model} not found.</b> Run: ollama pull ${h.model}`;
-  else s.innerHTML = `<b class="ok">● Ready</b> · Brain: ${h.model} (local, via Ollama)`;
-});
+function newSessionId() { return "s-" + Math.random().toString(36).slice(2, 10); }
+function showCallId() { document.getElementById("callId").textContent = "Call " + sessionId.slice(2).toUpperCase(); }
+showCallId();
 
-// ---------- chat bubbles ----------
-function addMessage(role, text, chips = []) {
-  document.getElementById("hint")?.remove();
-  const div = document.createElement("div");
-  div.className = "msg " + role;
-  div.textContent = text;
-  if (chips.length) {
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    chips.forEach(c => { const s = document.createElement("span"); s.className = "chip"; s.textContent = c; meta.appendChild(s); });
-    div.appendChild(meta);
-  }
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-  return div;
+const STATE_TEXT = {
+  idle:      { en: "Ready to help", si: "උදව් කිරීමට සූදානම්", ta: "உதவத் தயார்" },
+  listening: { en: "Listening…", si: "අහගෙන ඉන්නවා…", ta: "கேட்டுக்கொண்டிருக்கிறேன்…" },
+  thinking:  { en: "Thinking…", si: "සිතමින්…", ta: "யோசிக்கிறேன்…" },
+  speaking:  { en: "Speaking…", si: "කතා කරමින්…", ta: "பேசுகிறேன்…" },
+};
+let lastLang = "en";
+function setState(s) {
+  avatar.className = "avatar-wrap " + s;
+  stateLabel.className = "state-label " + s;
+  stateLabel.textContent = STATE_TEXT[s][lastLang] || STATE_TEXT[s].en;
 }
 
-function showResult(data) {
-  if (data.error) { addMessage("bot", data.error); return; }
-  const conf = data.confidence < 1 ? ` (${Math.round(data.confidence * 100)}%)` : "";
-  addMessage("user", data.user_text, [data.language_name + conf]);
+// details toggle (remembered in this browser)
+const detailsBox = document.getElementById("details");
+try { detailsBox.checked = localStorage.getItem("mv-details") === "1"; } catch (e) {}
+document.body.classList.toggle("show-details", detailsBox.checked);
+detailsBox.onchange = () => {
+  document.body.classList.toggle("show-details", detailsBox.checked);
+  try { localStorage.setItem("mv-details", detailsBox.checked ? "1" : "0"); } catch (e) {}
+};
+
+// language buttons
+document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#langSeg button").forEach(x => x.classList.toggle("on", x === b));
+  currentLang = b.dataset.lang;
+  if (currentLang !== "auto") {
+    lastLang = currentLang;
+    setState(["listening", "thinking", "speaking"].find(s => avatar.classList.contains(s)) || "idle");
+  }
+});
+
+// =====================================================================
+// health check
+// =====================================================================
+fetch("/api/health").then(r => r.json()).then(h => {
+  const pill = document.getElementById("status"), t = document.getElementById("statusText");
+  let ok = false, text;
+  if (h.provider === "gemini") {
+    if (!h.gemini_key_set) text = "No Gemini API key. Add GEMINI_API_KEY to medivoice/.env, then restart.";
+    else if (!h.gemini_package) text = "google-genai is not installed. Run: pip install -r requirements.txt";
+    else {
+      ok = true;
+      const fb = !h.fallback ? "off"
+        : (h.local.ollama_running && h.local.model_downloaded) ? "local model ready" : "Ollama not running";
+      text = `Online · ${h.model} · backup: ${fb}`;
+    }
+  }
+  else if (!h.ollama_running) text = "Ollama is not running. Start it, then refresh.";
+  else if (!h.model_downloaded) text = `Model ${h.model} not found. Run: ollama pull ${h.model}`;
+  else { ok = true; text = `Online · ${h.model} (local)`; }
+  pill.classList.add(ok ? "ok" : "bad"); t.textContent = text;
+}).catch(() => {
+  document.getElementById("status").classList.add("bad");
+  document.getElementById("statusText").textContent = "Server not reachable.";
+});
+
+// =====================================================================
+// chat rendering
+// =====================================================================
+function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+
+function addMessage(role, text, opts = {}) {
+  document.getElementById("welcome")?.remove();
+  const row = document.createElement("div");
+  row.className = "row " + role;
+  if (role !== "user") {
+    const mini = document.createElement("div");
+    mini.className = "mini"; mini.innerHTML = AVATAR_MINI;
+    row.appendChild(mini);
+  }
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  if (opts.tag) { const t = document.createElement("div"); t.className = "lang-tag"; t.textContent = opts.tag; bubble.appendChild(t); }
+  if (opts.chips?.length) {
+    const c = document.createElement("div"); c.className = "chips";
+    opts.chips.forEach(x => { const s = document.createElement("span"); s.className = "chip"; s.textContent = x; c.appendChild(s); });
+    bubble.appendChild(c);
+  }
+  row.appendChild(bubble);
+  chat.appendChild(row);
+  scrollDown();
+  return row;
+}
+
+function initials(name) {
+  return name.replace(/^Dr\.?\s*/i, "").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+}
+function niceDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+
+// Show pictures of what the tools returned: doctor cards and booking tickets
+function addRichCards(tools) {
+  const wrap = document.createElement("div");
+  wrap.className = "rich";
+  tools.forEach(t => {
+    const r = t.result || {};
+    if (t.tool === "find_doctors" && r.doctors && r.doctors.length <= 3) {
+      r.doctors.forEach(d => {
+        const dates = (d.next_available || []).map(s =>
+          `<button class="date-chip" data-text="${esc(d.name)} on ${esc(niceDate(s.date))}">${esc(niceDate(s.date))} <small>· ${esc(s.time)} · ${s.places_left} left</small></button>`).join("");
+        wrap.insertAdjacentHTML("beforeend", `
+          <div class="doc-card">
+            <div class="doc-ava" style="background:${DOC_COLORS[(d.doctor_id - 1) % DOC_COLORS.length]}">${esc(initials(d.name))}</div>
+            <div>
+              <h4>${esc(d.name)}</h4>
+              <div class="meta">${esc(d.specialty)} · LKR ${Number(d.fee_lkr).toLocaleString()} · ${esc(d.sessions)}</div>
+              ${dates ? `<div class="dates">${dates}</div>` : `<div class="meta">No free sessions in the next two weeks.</div>`}
+            </div>
+          </div>`);
+      });
+    }
+    if (t.tool === "book_appointment" && r.success) {
+      wrap.insertAdjacentHTML("beforeend", `
+        <div class="ticket">
+          <div class="top"><span>Appointment confirmed</span><b>${esc(r.booking_id)}</b></div>
+          <div class="q"><b>No. ${esc(String(r.queue_number))}</b><span>Estimated time<br><b style="font-size:16px">${esc(r.estimated_time)}</b></span></div>
+          <div class="grid">
+            <div>Doctor<b>${esc(r.doctor)}</b></div>
+            <div>Date<b>${esc(niceDate(r.date))}</b></div>
+            <div>Session<b>${esc(r.session)}</b></div>
+            <div>Fee<b>LKR ${Number(r.fee_lkr).toLocaleString()}</b></div>
+          </div>
+        </div>`);
+    }
+    if (t.tool === "cancel_appointment" && r.success) {
+      wrap.insertAdjacentHTML("beforeend", `<div class="cancel-card">✕ Booking ${esc(r.booking_id)} was cancelled.</div>`);
+    }
+  });
+  if (wrap.children.length) { chat.appendChild(wrap); scrollDown(); }
+}
+
+function showResult(data, typedRow = null) {
+  if (data.error) { addMessage("error", data.error); setState("idle"); return; }
+  lastLang = data.language || lastLang;
+  const conf = data.confidence < 1 ? ` · ${Math.round(data.confidence * 100)}% sure` : "";
+  if (typedRow) {        // typed text is already on screen: just add the language under it
+    const t = document.createElement("div"); t.className = "lang-tag"; t.textContent = data.language_name;
+    typedRow.querySelector(".bubble").appendChild(t);
+  } else addMessage("user", data.user_text, { tag: data.language_name + conf });
   const t = data.timings;
-  const chips = [`⏱ ${(t.total_ms / 1000).toFixed(1)}s`];
-  if (t.stt_ms) chips.push(`ears ${t.stt_ms}ms`);
-  chips.push(`brain ${t.llm_ms}ms`, `mouth ${t.tts_ms}ms`);
+  const chips = [`⏱ ${(t.total_ms / 1000).toFixed(1)}s total`];
+  if (t.stt_ms) chips.push(`ears ${(t.stt_ms / 1000).toFixed(1)}s`);
+  chips.push(`brain ${(t.llm_ms / 1000).toFixed(1)}s`, `voice ${(t.tts_ms / 1000).toFixed(1)}s`);
   data.tools.forEach(x => chips.push("🔧 " + x.tool));
   if (data.ears) chips.push("👂 " + data.ears);
   if (data.brain) chips.push("🧠 " + data.brain);
   if (data.fallback) chips.push("⚠ " + data.fallback + " → used local");
   if (data.script_fix) chips.push("🔤 " + data.script_fix);
-  addMessage("bot", data.reply, chips);
-  new Audio("data:audio/wav;base64," + data.audio_b64).play();
+  addMessage("bot", data.reply, { chips });
+  addRichCards(data.tools || []);
+  // Medi grins after a confirmed booking or cancellation
+  const happy = (data.tools || []).some(x => ["book_appointment", "cancel_appointment"].includes(x.tool) && x.result?.success);
+  playReply(data.audio_b64, happy);
 }
 
-function setBusy(busy, label) {
-  talkBtn.disabled = busy;
-  talkBtn.textContent = busy ? label : "🎤 Hold to talk (or hold the Space bar)";
+// =====================================================================
+// voice playback. The avatar engine below reads `voiceAnalyser` to move the mouth.
+// =====================================================================
+let playCtx = null, playing = null, voiceAnalyser = null;
+
+async function playReply(b64, happy = false) {
+  stopPlayback();
+  try {
+    playCtx = playCtx || new (window.AudioContext || window.webkitAudioContext)();
+    await playCtx.resume();
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const buffer = await playCtx.decodeAudioData(bytes.buffer);
+    const src = playCtx.createBufferSource();
+    const analyser = playCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.5;
+    src.buffer = buffer;
+    src.connect(analyser); analyser.connect(playCtx.destination);
+    src.onended = () => { if (playing === src) { playing = null; endSpeaking(happy); } };
+    playing = src; voiceAnalyser = analyser;
+    setState("speaking");
+    src.start();
+  } catch (e) {
+    // Fallback: plain audio element; the mouth then moves in a simple talking rhythm
+    setState("speaking");
+    const a = new Audio("data:audio/wav;base64," + b64);
+    a.onended = () => endSpeaking(happy); a.play().catch(() => endSpeaking(happy));
+  }
+}
+function endSpeaking(happy = false) {
+  voiceAnalyser = null;
+  if (avatar.classList.contains("speaking")) {
+    setState("idle");
+    Face.nod(happy ? 1.2 : 0.6);                 // a small nod at the end of a sentence
+    if (happy) Face.smile(2600); else Face.smile(900);
+  }
 }
 
-// ---------- recording (raw PCM -> 16 kHz WAV) ----------
-let audioCtx, stream, source, processor, chunks = [], recording = false;
+// =====================================================================
+// AVATAR ENGINE - makes Medi feel alive. Runs only in the browser:
+// it does not call the server or Gemini and does not slow down replies.
+//   * eyes: blink at random, look around when idle, look at you when listening,
+//           look up when thinking
+//   * brows: lift when listening and on loud words, one brow up when thinking
+//   * head: gentle sway, small nods while speaking, a nod when you finish talking
+//   * mouth: 6 shapes (rest, grin, small, a, o, ee) chosen from the voice sound
+// =====================================================================
+const Face = (() => {
+  const svg = avatar.querySelector(".avatar-svg");
+  const part = n => svg.querySelector(`[data-part="${n}"]`);
+  const P = { nod: part("nod"), look: part("look"), browL: part("browL"), browR: part("browR"),
+              lidL: part("lidL"), lidR: part("lidR"), lashL: part("lashL"), lashR: part("lashR"),
+              cheekL: part("cheekL"), cheekR: part("cheekR") };
+  const mouths = Object.fromEntries([...svg.querySelectorAll("[data-mouth]")].map(m => [m.dataset.mouth, m]));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // current values (cur) ease towards targets (tgt)
+  const cur = { gx: 0, gy: 0, brow: 0, browR: 0, nod: 0, sway: 0, lid: 0 };
+  const tgt = { gx: 0, gy: 0, brow: 0, browR: 0 };
+  let nextGaze = 0, nextBlink = performance.now() + 2000, blinkUntil = 0;
+  let nodImpulse = 0, smileUntil = performance.now() + 1500;
+  let mouth = "rest", mouthHold = 0, lastLoud = 0;
+  const freq = new Uint8Array(512), wave = new Uint8Array(1024);
+  const state = () => ["listening", "thinking", "speaking"].find(s => avatar.classList.contains(s)) || "idle";
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function showMouth(name) {
+    if (name === mouth) return;
+    mouths[mouth].style.display = "none"; mouths[name].style.display = "";
+    mouth = name;
+  }
+
+  // Read the reply audio: loudness -> how open; sound colour (spectral centre) -> which shape
+  function voiceShape(now) {
+    if (!voiceAnalyser) {                         // no analyser (fallback audio): simple rhythm
+      const v = Math.abs(Math.sin(now / 95)) * Math.abs(Math.sin(now / 410));
+      return { amp: v * 0.5, shape: v > 0.5 ? "a" : v > 0.2 ? "small" : "rest" };
+    }
+    voiceAnalyser.getByteTimeDomainData(wave);
+    let sum = 0; for (const v of wave) { const x = (v - 128) / 128; sum += x * x; }
+    const amp = Math.min(1, Math.sqrt(sum / wave.length) * 5);
+    voiceAnalyser.getByteFrequencyData(freq);
+    const hz = playCtx.sampleRate / voiceAnalyser.fftSize;
+    let w = 0, ws = 0;
+    for (let i = Math.floor(250 / hz); i < Math.min(freq.length, 5000 / hz); i++) { w += freq[i]; ws += freq[i] * i * hz; }
+    const centre = w ? ws / w : 1500;
+    let shape = "rest";
+    if (amp > 0.07) shape = amp < 0.2 ? "small" : centre < 1150 ? "o" : centre > 2100 ? "ee" : "a";
+    return { amp, shape };
+  }
+
+  function frame(now) {
+    const s = state();
+    const ease = (k, rate) => { cur[k] += (tgt[k] - cur[k]) * rate; };
+
+    // ---- where to look ----
+    if (now > nextGaze) {
+      if (s === "listening") { tgt.gx = rnd(-0.4, 0.4); tgt.gy = rnd(-0.3, 0.3); nextGaze = now + rnd(700, 1400); }
+      else if (s === "thinking") { tgt.gx = rnd(1.2, 2.2) * (Math.random() < 0.7 ? 1 : -1); tgt.gy = rnd(-2.6, -1.6); nextGaze = now + rnd(900, 1800); }
+      else if (s === "speaking") { const away = Math.random() < 0.25; tgt.gx = away ? rnd(-1.6, 1.6) : rnd(-0.3, 0.3); tgt.gy = away ? rnd(-1, 0.6) : 0; nextGaze = now + rnd(600, 1600); }
+      else { const centre = Math.random() < 0.45; tgt.gx = centre ? 0 : rnd(-2, 2); tgt.gy = centre ? 0 : rnd(-1.4, 1); nextGaze = now + rnd(1200, 3600); }
+    }
+    ease("gx", 0.25); ease("gy", 0.25);           // quick eye movements (saccades)
+
+    // ---- brows ----
+    tgt.brow = s === "listening" ? -1.8 : s === "thinking" ? -0.6 : 0;
+    tgt.browR = s === "thinking" ? -1.6 : 0;
+
+    // ---- mouth + speaking motion ----
+    let amp = 0;
+    if (s === "speaking") {
+      const v = voiceShape(now); amp = v.amp;
+      if (now > mouthHold || v.shape === "rest") { showMouth(v.shape); mouthHold = now + 70; }
+      if (amp > 0.55 && now - lastLoud > 450) { lastLoud = now; nodImpulse += 0.9; tgt.brow = -1.4; }   // emphasis
+      avatar.style.setProperty("--mouth", amp.toFixed(3));
+    } else {
+      showMouth(now < smileUntil ? "grin" : "rest");
+      avatar.style.setProperty("--mouth", 0);
+    }
+    if (s === "listening") {                     // tiny nods while you talk ("mm-hm")
+      const lvl = parseFloat(avatar.style.getPropertyValue("--lvl")) || 0;
+      if (lvl > 0.5 && now - lastLoud > 1400) { lastLoud = now; nodImpulse += 0.5; }
+    }
+    ease("brow", 0.15); ease("browR", 0.12);
+
+    // ---- blinking (random, sometimes double) ----
+    if (now > nextBlink) { blinkUntil = now + 130; nextBlink = now + (Math.random() < 0.15 ? 260 : rnd(2200, 5600)); }
+    const happy = mouth === "grin";
+    const lidTarget = now < blinkUntil ? 17 : s === "thinking" ? 2 : happy ? 1 : 0;
+    cur.lid += (lidTarget - cur.lid) * (now < blinkUntil ? 0.7 : 0.3);
+
+    // ---- head: sway + nods ----
+    nodImpulse *= 0.9;
+    cur.nod += (nodImpulse * 3 - cur.nod) * 0.25;
+    const sway = reduceMotion ? 0 : Math.sin(now / 1700) * 1.1 + (s === "speaking" ? Math.sin(now / 260) * amp * 1.2 : 0);
+
+    // ---- apply ----
+    P.look.setAttribute("transform", `translate(${cur.gx.toFixed(2)} ${cur.gy.toFixed(2)})`);
+    P.browL.setAttribute("transform", `translate(0 ${(cur.brow).toFixed(2)})`);
+    P.browR.setAttribute("transform", `translate(0 ${(cur.brow + cur.browR).toFixed(2)})`);
+    const h = Math.max(0, cur.lid).toFixed(2);
+    P.lidL.setAttribute("height", h); P.lidR.setAttribute("height", h);
+    const ly = (96.4 + Math.max(0, cur.lid - 1)).toFixed(2), bend = (-4 + cur.lid * 0.55).toFixed(2);
+    P.lashL.setAttribute("d", `M79 ${ly}q7 ${bend} 14 0`);
+    P.lashR.setAttribute("d", `M107 ${ly}q7 ${bend} 14 0`);
+    const cheek = happy ? ".32" : ".18";
+    P.cheekL.setAttribute("opacity", cheek); P.cheekR.setAttribute("opacity", cheek);
+    P.nod.setAttribute("transform", `rotate(${sway.toFixed(2)} 100 150) translate(0 ${cur.nod.toFixed(2)})`);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    nod(strength = 1) { nodImpulse += strength; },
+    smile(ms = 1500) { smileUntil = performance.now() + ms; },
+  };
+})();
+function stopPlayback() {
+  if (playing) { const p = playing; playing = null; try { p.stop(); } catch (e) {} }
+  endSpeaking();
+}
+
+// =====================================================================
+// busy state
+// =====================================================================
+function setBusy(busy) {
+  talkBtn.disabled = busy; sendBtn.disabled = busy;
+  talkText.textContent = busy ? "Please wait…" : "Hold to talk";
+  if (busy) setState("thinking");
+}
+
+// =====================================================================
+// recording (raw PCM -> 16 kHz WAV)
+// =====================================================================
+let audioCtx, stream, source, processor, micAnalyser, micRAF = 0, chunks = [], recording = false;
 
 async function startRecording() {
   if (recording || talkBtn.disabled) return;
+  stopPlayback();                       // talking over Medi stops her voice
+  recording = true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  } catch (e) { alert("Microphone permission is needed."); return; }
+  } catch (e) { recording = false; addMessage("error", "Microphone permission is needed. Allow it in the browser, or type instead."); return; }
+  if (!recording) { stream.getTracks().forEach(t => t.stop()); return; }   // released before permission came
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   source = audioCtx.createMediaStreamSource(stream);
   processor = audioCtx.createScriptProcessor(4096, 1, 1);
+  micAnalyser = audioCtx.createAnalyser(); micAnalyser.fftSize = 512;
   chunks = [];
   processor.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
   source.connect(processor); processor.connect(audioCtx.destination);
-  recording = true;
+  source.connect(micAnalyser);
+  const data = new Uint8Array(micAnalyser.fftSize);
+  const tick = () => {
+    micAnalyser.getByteTimeDomainData(data);
+    let sum = 0; for (const v of data) { const x = (v - 128) / 128; sum += x * x; }
+    avatar.style.setProperty("--lvl", Math.min(1, Math.sqrt(sum / data.length) * 6).toFixed(3));
+    micRAF = requestAnimationFrame(tick);
+  };
+  tick();
   talkBtn.classList.add("recording");
-  talkBtn.textContent = "● Listening… release to send";
+  talkText.textContent = "Listening… release to send";
+  setState("listening");
 }
 
 async function stopRecording() {
   if (!recording) return;
   recording = false;
   talkBtn.classList.remove("recording");
+  Face.nod(0.8);                                  // "got it" nod when you finish talking
+  cancelAnimationFrame(micRAF); avatar.style.setProperty("--lvl", 0);
+  if (!audioCtx) { setState("idle"); talkText.textContent = "Hold to talk"; return; }
   processor.disconnect(); source.disconnect();
   stream.getTracks().forEach(t => t.stop());
   const inputRate = audioCtx.sampleRate;
-  await audioCtx.close();
+  await audioCtx.close(); audioCtx = null;
 
   const samples = downsample(mergeChunks(chunks), inputRate, TARGET_RATE);
-  if (samples.length < TARGET_RATE * 0.3) { setBusy(false); return; }   // too short
+  if (samples.length < TARGET_RATE * 0.3) { setBusy(false); setState("idle"); return; }   // too short
   const wav = encodeWAV(samples, TARGET_RATE);
 
   const form = new FormData();
   form.append("audio", new Blob([wav], { type: "audio/wav" }), "speech.wav");
   form.append("session_id", sessionId);
-  form.append("language", langSel.value);
-  setBusy(true, "Thinking…");
+  form.append("language", currentLang);
+  setBusy(true);
   try {
     const res = await fetch("/api/voice", { method: "POST", body: form });
     showResult(await res.json());
-  } catch (e) { addMessage("bot", "Server error: " + e); }
+  } catch (e) { addMessage("error", "Server error: " + e); setState("idle"); }
   setBusy(false);
+  if (avatar.classList.contains("thinking")) setState("idle");
 }
 
 function mergeChunks(list) {
@@ -211,7 +810,6 @@ function mergeChunks(list) {
   let o = 0; list.forEach(c => { out.set(c, o); o += c.length; });
   return out;
 }
-
 function downsample(buffer, fromRate, toRate) {
   if (fromRate === toRate) return buffer;
   const ratio = fromRate / toRate, out = new Float32Array(Math.floor(buffer.length / ratio));
@@ -222,7 +820,6 @@ function downsample(buffer, fromRate, toRate) {
   }
   return out;
 }
-
 function encodeWAV(samples, rate) {
   const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
   const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -239,38 +836,54 @@ talkBtn.addEventListener("mousedown", startRecording);
 talkBtn.addEventListener("touchstart", e => { e.preventDefault(); startRecording(); });
 ["mouseup", "mouseleave"].forEach(ev => talkBtn.addEventListener(ev, stopRecording));
 talkBtn.addEventListener("touchend", e => { e.preventDefault(); stopRecording(); });
+const typing = () => ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
 document.addEventListener("keydown", e => {
-  if (e.code === "Space" && document.activeElement.tagName !== "INPUT" && !e.repeat) { e.preventDefault(); startRecording(); }
+  if (e.code === "Space" && !typing() && !e.repeat) { e.preventDefault(); startRecording(); }
 });
 document.addEventListener("keyup", e => {
-  if (e.code === "Space" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); stopRecording(); }
+  if (e.code === "Space" && !typing()) { e.preventDefault(); stopRecording(); }
 });
 
-// ---------- typed messages ----------
-async function sendText() {
-  const input = document.getElementById("textInput");
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = "";
-  setBusy(true, "Thinking…");
+// =====================================================================
+// typed messages (and clickable examples / date chips)
+// =====================================================================
+async function sendText(text) {
+  text = (text || "").trim();
+  if (!text || sendBtn.disabled) return;
+  stopPlayback();
+  const row = addMessage("user", text);
+  setBusy(true);
   try {
     const res = await fetch("/api/text", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, text, language: langSel.value }),
+      body: JSON.stringify({ session_id: sessionId, text, language: currentLang }),
     });
-    showResult(await res.json());
-  } catch (e) { addMessage("bot", "Server error: " + e); }
+    showResult(await res.json(), row);
+  } catch (e) { addMessage("error", "Server error: " + e); setState("idle"); }
   setBusy(false);
+  if (avatar.classList.contains("thinking")) setState("idle");
 }
-document.getElementById("send").onclick = sendText;
-document.getElementById("textInput").addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
+document.getElementById("composer").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = document.getElementById("textInput");
+  const text = input.value; input.value = "";
+  sendText(text);
+});
+chat.addEventListener("click", e => {
+  const b = e.target.closest("[data-text]");
+  if (b) sendText(b.dataset.text);
+});
 
 document.getElementById("reset").onclick = () => {
+  stopPlayback();
   const f = new FormData(); f.append("session_id", sessionId);
   fetch("/api/reset", { method: "POST", body: f });
-  sessionId = "s-" + Math.random().toString(36).slice(2, 10);
-  chat.innerHTML = '<div class="hint" id="hint">New call started. Hold the button and speak.</div>';
+  sessionId = newSessionId(); showCallId();
+  chat.innerHTML = `<div class="welcome" id="welcome"><h3>New call started</h3><p>Hold the button and speak, or type a message below.</p></div>`;
+  setState("idle");
 };
+
+setState("idle");
 </script>
 </body>
 </html>

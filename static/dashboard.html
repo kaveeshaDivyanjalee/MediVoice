@@ -3,138 +3,711 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MediVoice Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<title>MediVoice · Staff Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f4f7f6; --panel:#fff; --ink:#14302b; --muted:#5d7570; --brand:#0f766e;
-          --soft:#d9f0ec; --line:#e2e9e7; --red:#e11d48; --new:#fff7d6; }
+  :root {
+    --paper: #f4f2ec; --card: #fff; --ink: #10282b; --muted: #627477; --faint: #94a3a5; --line: #e7e3da;
+    --teal: #0b7a72; --teal-d: #075a54; --teal-soft: #e0f1ee; --coral: #ef5f4a; --coral-soft: #fde8e3;
+    --gold: #e8a13a; --gold-soft: #fdf1dc; --violet: #6b5bd6; --violet-soft: #ece9fb; --blue: #2a82c9; --blue-soft: #e3f0fa;
+    --side: #0f2a2d; --radius: 16px; --shadow: 0 1px 2px rgba(16,40,43,.04), 0 6px 20px rgba(16,40,43,.06);
+    --font: "Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font-family: Inter, "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif; }
-  header { display:flex; justify-content:space-between; align-items:center; padding:16px 24px;
-           background:var(--panel); border-bottom:1px solid var(--line); }
-  h1 { font-size:18px; margin:0; } .live { color:var(--brand); font-size:13px; font-weight:600; }
-  .live::before { content:"●"; margin-right:6px; animation: blink 1.4s infinite; }
-  @keyframes blink { 50% { opacity:.2; } }
-  main { max-width:1200px; margin:0 auto; padding:20px 16px; display:grid; gap:16px; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:12px; }
-  .stat { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
-  .stat .n { font-size:26px; font-weight:700; } .stat .l { font-size:12.5px; color:var(--muted); }
-  .grid { display:grid; grid-template-columns: 2fr 1fr; gap:16px; }
-  @media (max-width: 900px) { .grid { grid-template-columns:1fr; } }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; overflow-x:auto; }
-  .card h2 { font-size:15px; margin:0 0 12px; }
-  table { width:100%; border-collapse:collapse; font-size:13.5px; }
-  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; padding:8px; border-bottom:1px solid var(--line); }
-  td { padding:9px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  tr.fresh { background:var(--new); transition: background 2s; }
-  .tag { padding:2px 8px; border-radius:99px; font-size:11.5px; font-weight:600; }
-  .confirmed { background:var(--soft); color:var(--brand); } .cancelled { background:#fde2e7; color:var(--red); }
-  .lang { background:#eef2ff; color:#3730a3; }
-  .event { border-bottom:1px solid var(--line); padding:10px 0; font-size:13px; }
-  .event .top { color:var(--muted); font-size:11.5px; margin-bottom:3px; }
-  .event .u { font-weight:600; } .event .r { color:var(--muted); }
-  .empty { color:var(--muted); font-size:13px; padding:10px 0; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 14px; }
+  button { font-family: inherit; }
+
+  /* ---------- shell ---------- */
+  .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .side {
+    background: var(--side); color: #cfe0df; padding: 20px 14px; position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .side .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; color: #fff; }
+  .side .mark { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(145deg, #12a196, var(--teal)); }
+  .side .brand b { font-size: 17px; letter-spacing: -.02em; } .side .brand small { display: block; font-size: 11.5px; color: #8fb0ad; font-weight: 500; }
+  .nav button {
+    width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 11px; border: 0;
+    background: transparent; color: #b6cccb; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left;
+  }
+  .nav button:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .nav button.on { background: rgba(18,161,150,.18); color: #fff; box-shadow: inset 3px 0 0 #2fc4b6; }
+  .nav button .count { margin-left: auto; font-size: 11px; background: rgba(255,255,255,.1); padding: 1px 8px; border-radius: 99px; }
+  .nav svg { flex: none; opacity: .9; }
+  .side .foot { margin-top: auto; font-size: 11.5px; color: #7f9d9a; padding: 10px 8px; line-height: 1.5; border-top: 1px solid rgba(255,255,255,.08); }
+  .side .foot a { color: #9fe0d8; text-decoration: none; font-weight: 600; }
+
+  .main { min-width: 0; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 18px 28px; position: sticky; top: 0; z-index: 5; background: rgba(244,242,236,.88); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar h1 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+  .topbar .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--teal-d);
+          background: var(--teal-soft); padding: 7px 12px; border-radius: 99px; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #22a06b; animation: pulse 1.6s infinite; }
+  .live.off { color: #8d2f21; background: var(--coral-soft); } .live.off::before { background: var(--coral); animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,160,107,.5); } 100% { box-shadow: 0 0 0 9px rgba(34,160,107,0); } }
+  .content { padding: 22px 28px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .view { display: none; gap: 18px; grid-template-columns: minmax(0, 1fr); } .view.on { display: grid; }
+  .view > *, .grid2 > *, .grid3 > * { min-width: 0; }
+
+  /* ---------- building blocks ---------- */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 16px 18px 0; }
+  .card-h h2 { margin: 0; font-size: 15px; letter-spacing: -.01em; }
+  .card-h .hint { font-size: 12px; color: var(--muted); }
+  .card-b { padding: 14px 18px 18px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .kpi { padding: 16px 18px; position: relative; overflow: hidden; }
+  .kpi .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 12px; }
+  .kpi .n { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .kpi .l { font-size: 12.5px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+  .kpi .kx { font-size: 11.5px; color: var(--faint); margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
+       padding: 10px 12px; border-bottom: 1px solid var(--line); background: #faf9f5; position: sticky; top: 0; white-space: nowrap; }
+  td { padding: 11px 12px; border-bottom: 1px solid #f0ede6; vertical-align: middle; white-space: nowrap; }
+  tbody tr:hover td { background: #fbfaf7; }
+  tr.click { cursor: pointer; }
+  tr.fresh td { animation: fresh 3s ease; }
+  @keyframes fresh { from { background: #fff4cf; } }
+  .table-wrap { overflow-x: auto; }
+  .sub2 { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .mono { font-variant-numeric: tabular-nums; }
+
+  .tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .t-confirmed { background: var(--teal-soft); color: var(--teal-d); }
+  .t-cancelled { background: var(--coral-soft); color: #b8402e; }
+  .t-en { background: var(--blue-soft); color: #1d5f94; } .t-si { background: var(--gold-soft); color: #94600f; } .t-ta { background: var(--violet-soft); color: #4b3db0; }
+  .t-live { background: var(--coral-soft); color: #b8402e; } .t-soon { background: var(--teal-soft); color: var(--teal-d); }
+  .t-done { background: #eef0ee; color: var(--muted); } .t-full { background: #2a1c15; color: #fff; }
+  .queue-no { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 9px; font-weight: 800; background: var(--teal-soft); color: var(--teal-d); }
+  .doc-ava { width: 36px; height: 36px; border-radius: 11px; display: inline-grid; place-items: center; font-weight: 800; color: #fff; font-size: 13px; flex: none; }
+  .who { display: flex; align-items: center; gap: 10px; }
+
+  .bar { height: 8px; border-radius: 99px; background: #efece5; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #12a196, var(--teal)); }
+  .bar.warn span { background: linear-gradient(90deg, #f2b25a, var(--gold)); } .bar.full span { background: linear-gradient(90deg, #f2715d, var(--coral)); }
+
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--teal); color: var(--teal-d); }
+  .btn.danger { color: #b8402e; } .btn.danger:hover { border-color: var(--coral); background: var(--coral-soft); }
+  .btn.sm { padding: 5px 9px; font-size: 12px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .filters input, .filters select { font: inherit; font-size: 13px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); outline: none; }
+  .filters input:focus, .filters select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(11,122,114,.12); }
+  .filters input[type=search] { min-width: 230px; }
+  .empty { padding: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  /* overview: today's sessions */
+  .today-list { display: grid; gap: 10px; }
+  .today { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid #efece5; border-radius: 13px; cursor: pointer; }
+  .today:hover { border-color: var(--teal); }
+  .today .t { font-size: 12px; color: var(--muted); }
+  .today .bar { margin-top: 7px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 10px; }
+  .chart .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; min-width: 0; }
+  .chart .b { width: 100%; max-width: 34px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, #12a196, var(--teal)); min-height: 3px; position: relative; }
+  .chart .b.today { background: linear-gradient(180deg, #f2915d, var(--coral)); }
+  .chart .b em { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink); }
+  .chart .d { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; white-space: nowrap; }
+  .split { display: grid; gap: 12px; }
+  .split .r { display: grid; grid-template-columns: 90px 1fr 40px; gap: 10px; align-items: center; font-size: 13px; }
+
+  /* sessions view */
+  .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .day {
+    flex: none; width: 74px; padding: 10px 6px; border-radius: 13px; border: 1px solid var(--line); background: #fff; cursor: pointer; text-align: center;
+  }
+  .day .w { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: .05em; }
+  .day .n { font-size: 20px; font-weight: 800; margin: 2px 0; }
+  .day .c { font-size: 10.5px; color: var(--muted); }
+  .day.on { background: var(--ink); color: #fff; border-color: var(--ink); } .day.on .w, .day.on .c { color: #b8cfcd; }
+  .day.is-today:not(.on) { border-color: var(--teal); }
+  .sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .sess { padding: 16px; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .sess:hover { transform: translateY(-2px); border-color: var(--teal); }
+  .sess .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .sess .time { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin: 12px 0 2px; }
+  .sess .stats { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin: 12px 0 7px; }
+  .seats { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 12px; }
+  .seats i { aspect-ratio: 1; border-radius: 4px; background: #efece5; }
+  .seats i.b { background: var(--teal); }
+
+  /* doctors view */
+  .docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .doc { padding: 18px; display: grid; gap: 14px; }
+  .doc .head { display: flex; gap: 12px; align-items: center; }
+  .doc .head .doc-ava { width: 50px; height: 50px; border-radius: 15px; font-size: 17px; }
+  .doc h3 { margin: 0; font-size: 16px; }
+  .doc .langs { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .week span { text-align: center; font-size: 11px; font-weight: 700; padding: 6px 0; border-radius: 8px; background: #f3f1ea; color: var(--faint); }
+  .week span.on { background: var(--teal-soft); color: var(--teal-d); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .facts div { background: #faf9f5; border: 1px solid #efece5; border-radius: 11px; padding: 9px 10px; font-size: 11px; color: var(--muted); }
+  .facts b { display: block; font-size: 14px; color: var(--ink); margin-top: 2px; }
+  .next-list { display: grid; gap: 6px; }
+  .next-list .it { display: grid; grid-template-columns: 96px 1fr 52px; gap: 10px; align-items: center; font-size: 12.5px; cursor: pointer; padding: 3px 0; }
+
+  /* calls view */
+  .call { display: grid; grid-template-columns: 70px 1fr; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #f0ede6; }
+  .call .tm { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .call .u { font-weight: 600; } .call .a { color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .call .m { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+  .call .tool { font-size: 11px; background: #f3f1ea; padding: 2px 8px; border-radius: 6px; color: var(--muted); font-weight: 600; }
+
+  /* drawer */
+  .scrim { position: fixed; inset: 0; background: rgba(15,42,45,.35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  .drawer {
+    position: fixed; top: 0; right: 0; height: 100vh; width: min(620px, 100vw); background: var(--paper); z-index: 21;
+    transform: translateX(100%); transition: transform .25s ease; display: flex; flex-direction: column; box-shadow: -20px 0 40px rgba(16,40,43,.15);
+  }
+  body.drawer-open .scrim { opacity: 1; pointer-events: auto; } body.drawer-open .drawer { transform: none; }
+  .drawer-h { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; background: #fff; }
+  .drawer-h h3 { margin: 0; font-size: 18px; } .drawer-h .sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .drawer-b { padding: 18px 22px 30px; overflow-y: auto; display: grid; gap: 14px; align-content: start; }
+  .x { border: 0; background: #f3f1ea; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 16px; color: var(--muted); flex: none; }
+  .slot { display: grid; grid-template-columns: 44px 76px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; background: #fff; border: 1px solid #efece5; border-radius: 12px; }
+  .slot.free { background: transparent; border-style: dashed; color: var(--faint); }
+  .slot.free .queue-no { background: #efece5; color: var(--faint); }
+  .slot .tm { font-weight: 700; font-size: 13px; }
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .info-grid div { background: #fff; border: 1px solid #efece5; border-radius: 12px; padding: 11px 12px; font-size: 11.5px; color: var(--muted); }
+  .info-grid b { display: block; font-size: 15px; color: var(--ink); margin-top: 3px; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 12px; font-weight: 600; font-size: 13px; transition: transform .25s; z-index: 30; }
+  .toast.on { transform: translateX(-50%); }
+
+  @media (max-width: 1100px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) {
+    .shell { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px; gap: 4px; }
+    .side .brand { padding: 0 8px 0 0; width: 100%; }
+    .nav { display: contents; } .nav button { width: auto; padding: 8px 10px; font-size: 12.5px; }
+    .nav button .count, .side .foot { display: none; }
+    .topbar, .content { padding-left: 16px; padding-right: 16px; }
+    .filters input[type=search] { min-width: 0; flex: 1; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>✚ MediVoice · Staff dashboard</h1>
-  <span class="live">Live · updates every 2 seconds</span>
-</header>
-<main>
-  <div class="stats">
-    <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Bookings</div></div>
-    <div class="stat"><div class="n" id="sEn">0</div><div class="l">English calls</div></div>
-    <div class="stat"><div class="n" id="sSi">0</div><div class="l">සිංහල calls</div></div>
-    <div class="stat"><div class="n" id="sTa">0</div><div class="l">தமிழ் calls</div></div>
-    <div class="stat"><div class="n" id="sAvg">–</div><div class="l">Avg response time</div></div>
-  </div>
-
-  <div class="grid">
-    <div class="card">
-      <h2>Appointments</h2>
-      <table>
-        <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Est. time</th><th>Queue</th><th>Lang</th><th>Status</th></tr></thead>
-        <tbody id="bookings"><tr><td colspan="8" class="empty">No bookings yet. Make one by voice!</td></tr></tbody>
-      </table>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      <div><b>MediVoice</b><small>Staff dashboard</small></div>
     </div>
-    <div class="card">
-      <h2>Live conversation log</h2>
-      <div id="events"><div class="empty">Waiting for the first call…</div></div>
+    <nav class="nav" id="nav">
+      <button data-view="overview" class="on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
+      <button data-view="sessions"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Sessions &amp; queue</button>
+      <button data-view="bookings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Bookings<span class="count" id="cBookings">0</span></button>
+      <button data-view="patients"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4a4 4 0 0 1 0 8M22 21c0-3-2-6-5-6.5"/></svg>Patients<span class="count" id="cPatients">0</span></button>
+      <button data-view="doctors"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/></svg>Doctors<span class="count" id="cDoctors">0</span></button>
+      <button data-view="calls"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/></svg>Live calls<span class="count" id="cCalls">0</span></button>
+    </nav>
+    <div class="foot">All doctors and patients are fictional demo data.<br><a href="/" target="_blank">Open the voice agent →</a></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div><h1 id="title">Overview</h1><div class="sub" id="subtitle"></div></div>
+      <span class="live" id="live">Live · updates every 3 s</span>
+    </div>
+
+    <div class="content">
+      <!-- ================= OVERVIEW ================= -->
+      <section class="view on" id="v-overview">
+        <div class="kpis" id="kpis"></div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-h"><h2>Today's sessions</h2><span class="hint" id="todayHint"></span></div>
+            <div class="card-b"><div class="today-list" id="todayList"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Calls by language</h2><span class="hint">since the server started</span></div>
+            <div class="card-b"><div class="split" id="langSplit"></div></div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-h"><h2>Bookings per day · next 14 days</h2><span class="hint">confirmed appointments</span></div>
+            <div class="card-b"><div class="chart" id="chart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Doctor load · next 7 days</h2><span class="hint">places booked</span></div>
+            <div class="card-b"><div class="split" id="docLoad"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Latest bookings</h2><button class="btn sm" data-go="bookings">View all →</button></div>
+          <div class="card-b table-wrap" id="latest"></div>
+        </div>
+      </section>
+
+      <!-- ================= SESSIONS ================= -->
+      <section class="view" id="v-sessions">
+        <div class="card"><div class="card-b">
+          <div class="filters" style="justify-content:space-between">
+            <div class="days" id="days" style="flex:1"></div>
+          </div>
+          <div class="filters" style="margin-top:12px">
+            <select id="sessDoctor"><option value="">All doctors</option></select>
+            <span class="hint" style="font-size:12px;color:var(--muted)">Click a session to see its full queue: every place, its estimated time and the patient booked in it.</span>
+          </div>
+        </div></div>
+        <div class="sessions" id="sessionGrid"></div>
+      </section>
+
+      <!-- ================= BOOKINGS ================= -->
+      <section class="view" id="v-bookings">
+        <div class="card">
+          <div class="card-h">
+            <div class="filters">
+              <input type="search" id="bSearch" placeholder="Search name, phone or booking id…">
+              <select id="bDoctor"><option value="">All doctors</option></select>
+              <select id="bStatus"><option value="">Any status</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select>
+              <select id="bLang"><option value="">Any language</option><option value="en">English</option><option value="si">Sinhala</option><option value="ta">Tamil</option></select>
+              <select id="bWhen"><option value="">All dates</option><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="past">Past</option></select>
+            </div>
+            <button class="btn" id="csv">⬇ Export CSV</button>
+          </div>
+          <div class="card-b table-wrap" id="bookingTable"></div>
+        </div>
+      </section>
+
+      <!-- ================= PATIENTS ================= -->
+      <section class="view" id="v-patients">
+        <div class="card">
+          <div class="card-h">
+            <div class="filters"><input type="search" id="pSearch" placeholder="Search patient name or phone…"></div>
+            <span class="hint">Patients are grouped by phone number. Click one to see all their appointments.</span>
+          </div>
+          <div class="card-b table-wrap" id="patientTable"></div>
+        </div>
+      </section>
+
+      <!-- ================= DOCTORS ================= -->
+      <section class="view" id="v-doctors"><div class="docs" id="docGrid"></div></section>
+
+      <!-- ================= CALLS ================= -->
+      <section class="view" id="v-calls">
+        <div class="card">
+          <div class="card-h"><h2>Live conversation log</h2><span class="hint">last 50 turns · kept in memory until the server restarts</span></div>
+          <div id="callList" style="margin-top:8px"></div>
+        </div>
+      </section>
     </div>
   </div>
+</div>
 
-  <div class="card">
-    <h2>Doctors (fictional demo data)</h2>
-    <table>
-      <thead><tr><th>ID</th><th>Name</th><th>Specialty</th><th>සිංහල</th><th>தமிழ்</th><th>Fee (LKR)</th><th>Sessions (2 hours)</th><th>Next session</th></tr></thead>
-      <tbody id="doctors"></tbody>
-    </table>
-  </div>
-</main>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-h"><div><h3 id="dTitle"></h3><div class="sub" id="dSub"></div></div><button class="x" id="dClose" aria-label="Close">✕</button></div>
+  <div class="drawer-b" id="dBody"></div>
+</aside>
+<div class="toast" id="toast"></div>
 
 <script>
+// =====================================================================
+// helpers
+// =====================================================================
+const $ = id => document.getElementById(id);
 const LANG = { en: "English", si: "සිංහල", ta: "தமிழ்" };
-const seen = new Set();
-let first = true;
+const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const COLORS = ["#0b7a72", "#ef5f4a", "#6b5bd6", "#e8a13a", "#2a82c9", "#c2477a"];
+const esc = s => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; };
+const t12 = t => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const fromMin = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m % 60)).padStart(2, "0")}`;
+const dObj = iso => new Date(iso + "T00:00:00");
+const nice = iso => dObj(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const niceLong = iso => dObj(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const addDays = (iso, n) => { const d = dObj(iso); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA"); };
+const initials = n => n.replace(/^Dr\.?\s*/i, "").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const docAva = (d, size = "") => `<span class="doc-ava" style="background:${COLORS[(d.id - 1) % COLORS.length]};${size}">${esc(initials(d.name))}</span>`;
+const langTag = l => l ? `<span class="tag t-${esc(l)}">${esc(LANG[l] || l)}</span>` : "";
+const statusTag = s => `<span class="tag t-${esc(s)}">${esc(s)}</span>`;
+const money = n => "LKR " + Number(n || 0).toLocaleString();
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 
-function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
-function time12(t) { const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m).padStart(2,"0")} ${h >= 12 ? "PM" : "AM"}`; }
+// =====================================================================
+// data
+// =====================================================================
+let D = null;                 // last data from the server
+let view = "overview";
+let selDay = null;            // selected day in the sessions view
+let drawer = null;            // what the drawer shows: {type, id}
+const seen = new Set(); let firstLoad = true;
 
-async function refresh() {
-  try {
-    const [bookings, events, doctors] = await Promise.all(
-      ["/api/bookings", "/api/events", "/api/doctors"].map(u => fetch(u).then(r => r.json())));
-
-    // bookings table
-    const tb = document.getElementById("bookings");
-    if (bookings.length) {
-      tb.innerHTML = bookings.map(b => {
-        const isNew = !first && !seen.has(b.id + b.status);
-        return `<tr class="${isNew ? "fresh" : ""}">
-          <td><b>${esc(b.id)}</b></td><td>${esc(b.patient_name)}<br><span style="color:#5d7570;font-size:12px">${esc(b.phone)}</span></td>
-          <td>${esc(b.doctor)}<br><span style="color:#5d7570;font-size:12px">${esc(b.specialty)}</span></td>
-          <td>${esc(b.date)}</td><td>${time12(b.time)}</td><td>${b.queue_number ?? ""}</td>
-          <td><span class="tag lang">${LANG[b.language] || esc(b.language)}</span></td>
-          <td><span class="tag ${b.status}">${esc(b.status)}</span></td></tr>`;
-      }).join("");
-      bookings.forEach(b => seen.add(b.id + b.status));
-    }
-    first = false;
-
-    // stats
-    const ok = bookings.filter(b => b.status === "confirmed");
-    document.getElementById("sTotal").textContent = ok.length;
-    ["en", "si", "ta"].forEach(l => {
-      document.getElementById("s" + l[0].toUpperCase() + l[1]).textContent = events.filter(e => e.language === l).length;
-    });
-    if (events.length) {
-      const avg = events.reduce((n, e) => n + e.total_ms, 0) / events.length / 1000;
-      document.getElementById("sAvg").textContent = avg.toFixed(1) + "s";
-    }
-
-    // conversation log
-    if (events.length) {
-      document.getElementById("events").innerHTML = events.slice(0, 12).map(e => `
-        <div class="event">
-          <div class="top">${e.time} · call …${esc(e.session)} · <span class="tag lang">${LANG[e.language]}</span>
-            ${e.tools.length ? " · 🔧 " + e.tools.map(esc).join(", ") : ""} · ${(e.total_ms/1000).toFixed(1)}s</div>
-          <div class="u">🗣 ${esc(e.user)}</div>
-          <div class="r">🤖 ${esc(e.reply)}</div>
-        </div>`).join("");
-    }
-
-    // doctors
-    document.getElementById("doctors").innerHTML = doctors.map(d => `
-      <tr><td>${d.id}</td><td>${esc(d.name)}</td><td>${esc(d.specialty)}</td>
-      <td>${esc(d.specialty_si)}</td><td>${esc(d.specialty_ta)}</td><td>${d.fee_lkr.toLocaleString()}</td>
-      <td>${esc(d.schedule)}<br><span style="color:#5d7570;font-size:12px">max ${d.max_patients} patients</span></td>
-      <td>${d.next_session ? `${esc(d.next_session.date)} · ${d.next_session.booked}/${d.next_session.max_patients} booked` : "—"}</td></tr>`).join("");
-  } catch (e) { console.warn("Refresh failed", e); }
+function derive() {
+  const today = D.now.slice(0, 10), nowMin = toMin(D.now.slice(11, 16));
+  const docs = Object.fromEntries(D.doctors.map(d => [d.id, d]));
+  const sessById = Object.fromEntries(D.sessions.map(s => [s.id, s]));
+  const sessionState = s => {
+    if (s.date < today) return "done";
+    if (s.date > today) return "soon";
+    if (nowMin < toMin(s.start_time)) return "soon";
+    if (nowMin < toMin(s.end_time)) return "live";
+    return "done";
+  };
+  // patients, grouped by phone
+  const pmap = {};
+  D.bookings.forEach(b => {
+    const p = pmap[b.phone] ||= { phone: b.phone, names: new Set(), langs: new Set(), bookings: [] };
+    p.names.add(b.patient_name); if (b.language) p.langs.add(b.language); p.bookings.push(b);
+  });
+  const patients = Object.values(pmap).map(p => {
+    const conf = p.bookings.filter(b => b.status === "confirmed");
+    const upcoming = conf.filter(b => b.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const past = conf.filter(b => b.date < today).sort((a, b) => (b.date).localeCompare(a.date));
+    return { ...p, name: [...p.names][0], names: [...p.names], langs: [...p.langs],
+             next: upcoming[0], last: past[0], confirmed: conf.length,
+             cancelled: p.bookings.length - conf.length };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  return { today, nowMin, docs, sessById, sessionState, patients };
 }
-refresh();
-setInterval(refresh, 2000);
+let X = null;
+
+async function load() {
+  try {
+    const r = await fetch("/api/staff/data");
+    D = await r.json(); X = derive();
+    $("live").className = "live"; $("live").textContent = "Live · updates every 3 s";
+    if (!selDay) selDay = X.today;
+    fillDoctorSelects();
+    render();
+    D.bookings.forEach(b => seen.add(b.id + b.status));
+    firstLoad = false;
+  } catch (e) {
+    $("live").className = "live off"; $("live").textContent = "Server not reachable";
+  }
+}
+function isNew(b) { return !firstLoad && !seen.has(b.id + b.status); }
+
+function fillDoctorSelects() {
+  ["sessDoctor", "bDoctor"].forEach(id => {
+    const sel = $(id); if (sel.options.length > 1) return;
+    D.doctors.forEach(d => sel.insertAdjacentHTML("beforeend", `<option value="${d.id}">${esc(d.name)} · ${esc(d.specialty)}</option>`));
+  });
+}
+
+// =====================================================================
+// rendering
+// =====================================================================
+const TITLES = {
+  overview: ["Overview", () => niceLong(X.today)],
+  sessions: ["Sessions & queue", () => "Every doctor session (2 hours) with its places, queue and estimated times"],
+  bookings: ["Bookings", () => `${D.bookings.length} bookings in total`],
+  patients: ["Patients", () => `${X.patients.length} patients`],
+  doctors: ["Doctors", () => `${D.doctors.length} doctors · weekly schedules and upcoming sessions`],
+  calls: ["Live calls", () => "What callers said and what the agent answered"],
+};
+function render() {
+  if (!D) return;
+  $("title").textContent = TITLES[view][0];
+  $("subtitle").textContent = TITLES[view][1]();
+  $("cBookings").textContent = D.bookings.filter(b => b.status === "confirmed").length;
+  $("cPatients").textContent = X.patients.length;
+  $("cDoctors").textContent = D.doctors.length;
+  $("cCalls").textContent = D.events.length;
+  ({ overview: rOverview, sessions: rSessions, bookings: rBookings, patients: rPatients, doctors: rDoctors, calls: rCalls })[view]();
+  if (drawer) openDrawer(drawer.type, drawer.id, true);
+}
+
+// ---------------- overview ----------------
+function rOverview() {
+  const { today } = X;
+  const conf = D.bookings.filter(b => b.status === "confirmed");
+  const todayB = conf.filter(b => b.date === today);
+  const upcoming = conf.filter(b => b.date >= today);
+  const week = D.sessions.filter(s => s.date >= today && s.date <= addDays(today, 6));
+  const cap = week.reduce((n, s) => n + s.max_patients, 0), used = week.reduce((n, s) => n + s.booked, 0);
+  const cancelled = D.bookings.filter(b => b.status === "cancelled").length;
+  const avg = D.events.length ? (D.events.reduce((n, e) => n + e.total_ms, 0) / D.events.length / 1000).toFixed(1) + "s" : "–";
+  const revenue = upcoming.reduce((n, b) => n + (b.fee_lkr || 0), 0);
+  const K = [
+    ["Today's appointments", todayB.length, `${D.sessions.filter(s => s.date === today).length} sessions today`, "#0b7a72", "#e0f1ee", '<path d="M3 10h18M8 3v4M16 3v4"/><rect x="3" y="5" width="18" height="16" rx="2"/>'],
+    ["Upcoming bookings", upcoming.length, "confirmed, from today", "#2a82c9", "#e3f0fa", '<path d="M4 7h16M4 12h16M4 17h10"/>'],
+    ["Patients", X.patients.length, "unique phone numbers", "#6b5bd6", "#ece9fb", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>'],
+    ["Places filled · 7 days", cap ? Math.round(used / cap * 100) + "%" : "–", `${used} of ${cap} places`, "#e8a13a", "#fdf1dc", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+    ["Expected fees", money(revenue), "upcoming confirmed bookings", "#0b7a72", "#e0f1ee", '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
+    ["Cancellations", cancelled, "all time", "#ef5f4a", "#fde8e3", '<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>'],
+    ["Avg. reply time", avg, `${D.events.length} call turns`, "#10282b", "#eceae3", '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>'],
+  ];
+  $("kpis").innerHTML = K.map(([l, n, x, c, bg, ic]) => `
+    <div class="card kpi"><div class="ic" style="background:${bg};color:${c}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${ic}</svg></div>
+    <div class="n">${esc(String(n))}</div><div class="l">${esc(l)}</div><div class="kx">${esc(x)}</div></div>`).join("");
+
+  // today's sessions
+  const ts = D.sessions.filter(s => s.date === today);
+  $("todayHint").textContent = ts.length ? `${ts.length} sessions` : "";
+  $("todayList").innerHTML = ts.length ? ts.map(s => {
+    const d = X.docs[s.doctor_id], st = X.sessionState(s), pct = s.booked / s.max_patients * 100;
+    const label = { live: "In progress", soon: "Upcoming", done: "Finished" }[st];
+    return `<div class="today" data-session="${s.id}">${docAva(d)}
+      <div><b>${esc(d.name)}</b> <span class="t">· ${esc(d.specialty)}</span>
+        <div class="t">${t12(s.start_time)} – ${t12(s.end_time)} · ${s.booked}/${s.max_patients} booked</div>
+        <div class="bar ${pct >= 100 ? "full" : pct >= 75 ? "warn" : ""}"><span style="width:${Math.min(100, pct)}%"></span></div></div>
+      <span class="tag t-${st}">${label}</span></div>`;
+  }).join("") : `<div class="empty">No doctor sessions today.</div>`;
+
+  // calls by language
+  const total = D.events.length || 1;
+  $("langSplit").innerHTML = ["en", "si", "ta"].map(l => {
+    const n = D.events.filter(e => e.language === l).length;
+    return `<div class="r"><span>${langTag(l)}</span><div class="bar"><span style="width:${n / total * 100}%"></span></div><b class="mono">${n}</b></div>`;
+  }).join("") + `<div class="split" style="margin-top:6px"><div class="r"><span class="hint" style="color:var(--muted);font-size:12px">Bookings</span><div style="font-size:12px;color:var(--muted)">${["en","si","ta"].map(l => `${LANG[l]} ${conf.filter(b => b.language === l).length}`).join(" · ")}</div><span></span></div></div>`;
+
+  // bookings per day chart
+  const days = [...Array(14)].map((_, i) => addDays(today, i));
+  const counts = days.map(d => conf.filter(b => b.date === d).length);
+  const max = Math.max(1, ...counts);
+  $("chart").innerHTML = days.map((d, i) => `
+    <div class="col" title="${nice(d)}: ${counts[i]} bookings"><div class="b ${i === 0 ? "today" : ""}" style="height:${counts[i] / max * 100}%">${counts[i] ? `<em>${counts[i]}</em>` : ""}</div>
+    <div class="d">${WD[(dObj(d).getDay() + 6) % 7]}<br>${dObj(d).getDate()}</div></div>`).join("");
+
+  // doctor load
+  $("docLoad").innerHTML = D.doctors.map(d => {
+    const ss = week.filter(s => s.doctor_id === d.id);
+    const c = ss.reduce((n, s) => n + s.max_patients, 0), u = ss.reduce((n, s) => n + s.booked, 0);
+    const pct = c ? u / c * 100 : 0;
+    return `<div class="r" style="grid-template-columns:150px 1fr 52px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name.replace("Dr. ", "Dr "))}</span>
+      <div class="bar ${pct >= 100 ? "full" : pct >= 75 ? "warn" : ""}"><span style="width:${pct}%"></span></div><b class="mono" style="font-size:12px">${u}/${c}</b></div>`;
+  }).join("");
+
+  $("latest").innerHTML = bookingTable(D.bookings.slice(0, 6), false);
+}
+
+// ---------------- bookings table (shared) ----------------
+function bookingTable(rows, withActions = true) {
+  if (!rows.length) return `<div class="empty">No bookings match. Bookings made by voice appear here instantly.</div>`;
+  return `<table><thead><tr><th>Booking</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Queue</th><th>Est. time</th><th>Session</th><th>Lang</th><th>Status</th>${withActions ? "<th></th>" : ""}</tr></thead><tbody>
+    ${rows.map(b => `<tr class="click ${isNew(b) ? "fresh" : ""}" data-booking="${esc(b.id)}">
+      <td><b class="mono">${esc(b.id)}</b><span class="sub2">${esc((b.created_at || "").replace("T", " ").slice(0, 16))}</span></td>
+      <td><b>${esc(b.patient_name)}</b><span class="sub2 mono">${esc(b.phone)}</span></td>
+      <td><div class="who">${docAva(X.docs[b.doctor_id] || { id: b.doctor_id, name: b.doctor }, "width:30px;height:30px;font-size:11px;border-radius:9px")}<div>${esc(b.doctor)}<span class="sub2">${esc(b.specialty)}</span></div></div></td>
+      <td>${esc(nice(b.date))}</td>
+      <td><span class="queue-no">${b.queue_number}</span></td>
+      <td class="mono"><b>${t12(b.time)}</b></td>
+      <td class="mono" style="color:var(--muted)">${t12(b.session_start)}–${t12(b.session_end)}</td>
+      <td>${langTag(b.language)}</td><td>${statusTag(b.status)}</td>
+      ${withActions ? `<td>${b.status === "confirmed" && b.date >= X.today ? `<button class="btn sm danger" data-cancel="${esc(b.id)}">Cancel</button>` : ""}</td>` : ""}
+    </tr>`).join("")}</tbody></table>`;
+}
+
+function filteredBookings() {
+  const q = $("bSearch").value.trim().toLowerCase(), doc = $("bDoctor").value, st = $("bStatus").value,
+        lg = $("bLang").value, when = $("bWhen").value, today = X.today;
+  return D.bookings.filter(b =>
+    (!q || [b.id, b.patient_name, b.phone].some(v => String(v).toLowerCase().includes(q))) &&
+    (!doc || String(b.doctor_id) === doc) && (!st || b.status === st) && (!lg || b.language === lg) &&
+    (!when || (when === "today" ? b.date === today : when === "upcoming" ? b.date >= today : b.date < today)));
+}
+function rBookings() { $("bookingTable").innerHTML = bookingTable(filteredBookings()); }
+
+// ---------------- sessions ----------------
+function rSessions() {
+  const days = [...Array(14)].map((_, i) => addDays(X.today, i));
+  $("days").innerHTML = days.map(d => {
+    const ss = D.sessions.filter(s => s.date === d);
+    const b = ss.reduce((n, s) => n + s.booked, 0);
+    return `<div class="day ${d === selDay ? "on" : ""} ${d === X.today ? "is-today" : ""}" data-day="${d}">
+      <div class="w">${d === X.today ? "Today" : WD[(dObj(d).getDay() + 6) % 7]}</div><div class="n">${dObj(d).getDate()}</div>
+      <div class="c">${ss.length} session${ss.length === 1 ? "" : "s"}<br>${b} booked</div></div>`;
+  }).join("");
+  const doc = $("sessDoctor").value;
+  const ss = D.sessions.filter(s => s.date === selDay && (!doc || String(s.doctor_id) === doc));
+  $("sessionGrid").innerHTML = ss.length ? ss.map(s => {
+    const d = X.docs[s.doctor_id], st = X.sessionState(s), pct = s.booked / s.max_patients * 100, full = s.booked >= s.max_patients;
+    const label = full ? "Full" : { live: "In progress", soon: "Open", done: "Finished" }[st];
+    const per = (toMin(s.end_time) - toMin(s.start_time)) / s.max_patients;
+    const taken = new Set(D.bookings.filter(b => b.session_id === s.id && b.status === "confirmed").map(b => b.queue_number));
+    let nextFree = null; for (let q = 1; q <= s.max_patients; q++) if (!taken.has(q)) { nextFree = q; break; }
+    return `<div class="card sess" data-session="${s.id}">
+      <div class="top"><div class="who">${docAva(d)}<div><b>${esc(d.name)}</b><span class="sub2">${esc(d.specialty)}</span></div></div>
+        <span class="tag ${full ? "t-full" : "t-" + st}">${label}</span></div>
+      <div class="time">${t12(s.start_time)} – ${t12(s.end_time)}</div>
+      <div class="sub2">${Math.round(per)} min per patient · ${money(d.fee_lkr)}</div>
+      <div class="stats"><span><b style="color:var(--ink)">${s.booked}</b> booked · ${s.max_patients - s.booked} free</span>
+        <span>${nextFree && st !== "done" ? `next: No. ${nextFree} · ${t12(fromMin(toMin(s.start_time) + per * (nextFree - 1)))}` : ""}</span></div>
+      <div class="bar ${pct >= 100 ? "full" : pct >= 75 ? "warn" : ""}"><span style="width:${pct}%"></span></div>
+      <div class="seats" style="grid-template-columns:repeat(${Math.min(10, s.max_patients)},1fr)">${[...Array(s.max_patients)].map((_, i) => `<i class="${taken.has(i + 1) ? "b" : ""}" title="No. ${i + 1}"></i>`).join("")}</div>
+    </div>`;
+  }).join("") : `<div class="card empty">No sessions on ${esc(niceLong(selDay))}${doc ? " for this doctor" : ""}.</div>`;
+}
+
+// ---------------- patients ----------------
+function rPatients() {
+  const q = $("pSearch").value.trim().toLowerCase();
+  const rows = X.patients.filter(p => !q || p.names.some(n => n.toLowerCase().includes(q)) || p.phone.includes(q));
+  $("patientTable").innerHTML = rows.length ? `<table><thead><tr><th>Patient</th><th>Phone</th><th>Languages</th><th>Appointments</th><th>Next appointment</th><th>Last visit</th></tr></thead><tbody>
+    ${rows.map(p => `<tr class="click" data-patient="${esc(p.phone)}">
+      <td><div class="who"><span class="doc-ava" style="background:#10282b;width:32px;height:32px;font-size:12px;border-radius:50%">${esc(initials(p.name))}</span>
+        <div><b>${esc(p.name)}</b>${p.names.length > 1 ? `<span class="sub2">also: ${esc(p.names.slice(1).join(", "))}</span>` : ""}</div></div></td>
+      <td class="mono">${esc(p.phone)}</td><td>${p.langs.map(langTag).join(" ")}</td>
+      <td><b>${p.confirmed}</b> confirmed${p.cancelled ? `<span class="sub2">${p.cancelled} cancelled</span>` : ""}</td>
+      <td>${p.next ? `<b>${esc(nice(p.next.date))}</b> · No. ${p.next.queue_number} · ${t12(p.next.time)}<span class="sub2">${esc(p.next.doctor)}</span>` : `<span style="color:var(--faint)">—</span>`}</td>
+      <td>${p.last ? `${esc(nice(p.last.date))}<span class="sub2">${esc(p.last.doctor)}</span>` : `<span style="color:var(--faint)">—</span>`}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">No patients yet. They appear here after their first booking.</div>`;
+}
+
+// ---------------- doctors ----------------
+function rDoctors() {
+  const today = X.today, wk = addDays(today, 13);
+  $("docGrid").innerHTML = D.doctors.map(d => {
+    const days = d.work_days.split(",").map(Number);
+    const ss = D.sessions.filter(s => s.doctor_id === d.id && s.date >= today && s.date <= wk);
+    const cap = ss.reduce((n, s) => n + s.max_patients, 0), used = ss.reduce((n, s) => n + s.booked, 0);
+    const end = fromMin(toMin(d.session_start) + 120);
+    return `<div class="card doc">
+      <div class="head">${docAva(d)}<div><h3>${esc(d.name)}</h3><div style="color:var(--muted);font-size:13px">${esc(d.specialty)} · ID ${d.id}</div></div></div>
+      <div class="langs">සිංහල: <b style="color:var(--ink)">${esc(d.specialty_si)}</b><br>தமிழ்: <b style="color:var(--ink)">${esc(d.specialty_ta)}</b></div>
+      <div class="week">${WD.map((w, i) => `<span class="${days.includes(i) ? "on" : ""}">${w}</span>`).join("")}</div>
+      <div class="facts"><div>Session<b>${t12(d.session_start)}–${t12(end)}</b></div><div>Max / session<b>${d.max_patients} patients</b></div><div>Fee<b>${money(d.fee_lkr)}</b></div></div>
+      <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px"><span>Next 14 days</span><b style="color:var(--ink)">${used}/${cap} places booked</b></div>
+        <div class="bar"><span style="width:${cap ? used / cap * 100 : 0}%"></span></div></div>
+      <div class="next-list">${ss.slice(0, 5).map(s => `<div class="it" data-session="${s.id}"><b>${esc(nice(s.date))}</b>
+        <div class="bar ${s.booked >= s.max_patients ? "full" : ""}"><span style="width:${s.booked / s.max_patients * 100}%"></span></div><span class="mono" style="text-align:right;color:var(--muted)">${s.booked}/${s.max_patients}</span></div>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+// ---------------- calls ----------------
+function rCalls() {
+  $("callList").innerHTML = D.events.length ? D.events.map(e => `
+    <div class="call"><div><div class="tm">${esc(e.time)}</div><div style="margin-top:6px">${langTag(e.language)}</div></div>
+      <div><div class="u">🗣 ${esc(e.user)}</div><div class="a">🤖 ${esc(e.reply)}</div>
+        <div class="m"><span class="tool">call …${esc(e.session)}</span><span class="tool">⏱ ${(e.total_ms / 1000).toFixed(1)}s</span>${e.tools.map(t => `<span class="tool">🔧 ${esc(t)}</span>`).join("")}</div></div></div>`).join("")
+    : `<div class="empty">No calls yet. Talk to the voice agent and the conversation appears here live.</div>`;
+}
+
+// =====================================================================
+// drawer: session queue, booking, patient
+// =====================================================================
+function openDrawer(type, id, refresh = false) {
+  drawer = { type, id };
+  const H = { session: drawerSession, booking: drawerBooking, patient: drawerPatient }[type](id);
+  if (!H) { closeDrawer(); return; }
+  $("dTitle").textContent = H.title; $("dSub").textContent = H.sub; $("dBody").innerHTML = H.body;
+  if (!refresh) { document.body.classList.add("drawer-open"); $("drawer").setAttribute("aria-hidden", "false"); $("dBody").scrollTop = 0; }
+}
+function closeDrawer() { drawer = null; document.body.classList.remove("drawer-open"); $("drawer").setAttribute("aria-hidden", "true"); }
+
+function drawerSession(id) {
+  const s = X.sessById[id]; if (!s) return null;
+  const d = X.docs[s.doctor_id], per = (toMin(s.end_time) - toMin(s.start_time)) / s.max_patients;
+  const bs = D.bookings.filter(b => b.session_id === s.id);
+  const byQ = Object.fromEntries(bs.filter(b => b.status === "confirmed").map(b => [b.queue_number, b]));
+  const cancelled = bs.filter(b => b.status === "cancelled");
+  const slots = [...Array(s.max_patients)].map((_, i) => {
+    const q = i + 1, b = byQ[q], tm = t12(fromMin(toMin(s.start_time) + per * i));
+    return b ? `<div class="slot"><span class="queue-no">${q}</span><span class="tm">${tm}</span>
+        <div><b>${esc(b.patient_name)}</b> ${langTag(b.language)}<span class="sub2 mono">${esc(b.phone)} · ${esc(b.id)}</span></div>
+        ${s.date >= X.today ? `<button class="btn sm danger" data-cancel="${esc(b.id)}">Cancel</button>` : ""}</div>`
+      : `<div class="slot free"><span class="queue-no">${q}</span><span class="tm">${tm}</span><div>Free place</div><span></span></div>`;
+  }).join("");
+  return {
+    title: `${d.name} · ${nice(s.date)}`,
+    sub: `${d.specialty} · ${t12(s.start_time)} – ${t12(s.end_time)} · ${Math.round(per)} min per patient`,
+    body: `<div class="info-grid"><div>Booked<b>${s.booked} / ${s.max_patients}</b></div><div>Free places<b>${s.max_patients - s.booked}</b></div>
+      <div>Cancelled<b>${s.cancelled}</b></div><div>Fees expected<b>${money(s.booked * d.fee_lkr)}</b></div></div>
+      <div class="bar ${s.booked >= s.max_patients ? "full" : ""}"><span style="width:${s.booked / s.max_patients * 100}%"></span></div>
+      <h4 style="margin:6px 0 0">Queue (every place and its estimated time)</h4>${slots}
+      ${cancelled.length ? `<h4 style="margin:6px 0 0">Cancelled in this session</h4>${cancelled.map(b => `<div class="slot free"><span class="queue-no">${b.queue_number}</span><span class="tm">${t12(b.time)}</span><div>${esc(b.patient_name)}<span class="sub2">${esc(b.phone)} · ${esc(b.id)}</span></div>${statusTag("cancelled")}</div>`).join("")}` : ""}`,
+  };
+}
+
+function drawerBooking(id) {
+  const b = D.bookings.find(x => x.id === id); if (!b) return null;
+  const others = D.bookings.filter(x => x.phone === b.phone && x.id !== b.id);
+  return {
+    title: `Booking ${b.id}`,
+    sub: `Made ${String(b.created_at || "").replace("T", " ").slice(0, 16)} · by voice agent`,
+    body: `<div class="info-grid">
+        <div>Status<b>${statusTag(b.status)}</b></div><div>Queue number<b>No. ${b.queue_number}</b></div>
+        <div>Estimated time<b>${t12(b.time)}</b></div><div>Date<b>${esc(nice(b.date))}</b></div></div>
+      <div class="card" style="padding:14px"><div class="who">${docAva(X.docs[b.doctor_id] || { id: b.doctor_id, name: b.doctor })}<div><b>${esc(b.doctor)}</b><span class="sub2">${esc(b.specialty)} · session ${t12(b.session_start)}–${t12(b.session_end)} · ${money(b.fee_lkr)}</span></div></div></div>
+      <div class="card" style="padding:14px"><div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em;font-weight:700">Patient</div>
+        <b style="font-size:16px">${esc(b.patient_name)}</b><div class="mono" style="margin-top:3px">${esc(b.phone)}</div>
+        <div style="margin-top:8px">Spoke ${langTag(b.language)} · ${others.length} other booking${others.length === 1 ? "" : "s"}</div>
+        <button class="btn sm" style="margin-top:10px" data-patient="${esc(b.phone)}">Open patient history →</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-session="${b.session_id}">See the whole session queue →</button>
+        ${b.status === "confirmed" && b.date >= X.today ? `<button class="btn danger" data-cancel="${esc(b.id)}">Cancel this booking</button>` : ""}</div>`,
+  };
+}
+
+function drawerPatient(phone) {
+  const p = X.patients.find(x => x.phone === phone); if (!p) return null;
+  const list = [...p.bookings].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  return {
+    title: p.name, sub: `${p.phone} · ${p.langs.map(l => LANG[l]).join(", ") || "—"}`,
+    body: `<div class="info-grid"><div>Confirmed<b>${p.confirmed}</b></div><div>Cancelled<b>${p.cancelled}</b></div>
+      <div>Next visit<b>${p.next ? esc(nice(p.next.date)) : "—"}</b></div><div>Last visit<b>${p.last ? esc(nice(p.last.date)) : "—"}</b></div></div>
+      ${p.names.length > 1 ? `<div style="font-size:12.5px;color:var(--muted)">Names used with this number: ${esc(p.names.join(", "))}</div>` : ""}
+      <h4 style="margin:6px 0 0">All appointments</h4>
+      ${list.map(b => `<div class="slot ${b.status === "cancelled" ? "free" : ""}" data-booking="${esc(b.id)}" style="cursor:pointer;grid-template-columns:44px 90px 1fr auto">
+        <span class="queue-no">${b.queue_number}</span><span class="tm">${esc(nice(b.date))}<span class="sub2">${t12(b.time)}</span></span>
+        <div><b>${esc(b.doctor)}</b><span class="sub2">${esc(b.specialty)} · ${esc(b.id)}</span></div>${statusTag(b.status)}</div>`).join("")}`,
+  };
+}
+
+// =====================================================================
+// events
+// =====================================================================
+function go(v) {
+  view = v;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  try { localStorage.setItem("mv-view", v); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+$("nav").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
+
+async function cancelBooking(id) {
+  if (!confirm(`Cancel booking ${id}? The patient's place will be freed for someone else.`)) return;
+  const r = await fetch(`/api/bookings/${encodeURIComponent(id)}/cancel`, { method: "POST" }).then(r => r.json()).catch(() => ({ error: "Server not reachable" }));
+  toast(r.success ? `Booking ${id} cancelled` : (r.error || "Could not cancel"));
+  load();
+}
+
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-cancel]"); if (c) { e.stopPropagation(); cancelBooking(c.dataset.cancel); return; }
+  const g = e.target.closest("[data-go]"); if (g) { go(g.dataset.go); return; }
+  const day = e.target.closest("[data-day]"); if (day) { selDay = day.dataset.day; rSessions(); return; }
+  const s = e.target.closest("[data-session]"); if (s) { openDrawer("session", Number(s.dataset.session)); return; }
+  const p = e.target.closest("[data-patient]"); if (p) { openDrawer("patient", p.dataset.patient); return; }
+  const b = e.target.closest("[data-booking]"); if (b) { openDrawer("booking", b.dataset.booking); return; }
+});
+$("dClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+["bSearch", "bDoctor", "bStatus", "bLang", "bWhen"].forEach(id => $(id).addEventListener("input", rBookings));
+$("pSearch").addEventListener("input", rPatients);
+$("sessDoctor").addEventListener("input", rSessions);
+
+$("csv").onclick = () => {
+  const rows = filteredBookings();
+  const cols = ["id", "patient_name", "phone", "doctor", "specialty", "date", "queue_number", "time", "session_start", "session_end", "language", "status", "fee_lkr", "created_at"];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = "﻿" + [cols.join(","), ...rows.map(r => cols.map(c => q(r[c])).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `medivoice-bookings-${X.today}.csv`; a.click(); URL.revokeObjectURL(a.href);
+};
+
+try { const v = localStorage.getItem("mv-view"); if (v && $("v-" + v)) go(v); } catch (e) {}
+load();
+setInterval(() => { if (!document.hidden) load(); }, 3000);
 </script>
 </body>
 </html>
