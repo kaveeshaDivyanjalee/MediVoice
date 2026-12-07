@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediVoice Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f4f7f6; --panel:#fff; --ink:#14302b; --muted:#5d7570; --brand:#0f766e;
+          --soft:#d9f0ec; --line:#e2e9e7; --red:#e11d48; --new:#fff7d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family: Inter, "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:16px 24px;
+           background:var(--panel); border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; } .live { color:var(--brand); font-size:13px; font-weight:600; }
+  .live::before { content:"●"; margin-right:6px; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  main { max-width:1200px; margin:0 auto; padding:20px 16px; display:grid; gap:16px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:12px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .stat .n { font-size:26px; font-weight:700; } .stat .l { font-size:12.5px; color:var(--muted); }
+  .grid { display:grid; grid-template-columns: 2fr 1fr; gap:16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; overflow-x:auto; }
+  .card h2 { font-size:15px; margin:0 0 12px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; padding:8px; border-bottom:1px solid var(--line); }
+  td { padding:9px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tr.fresh { background:var(--new); transition: background 2s; }
+  .tag { padding:2px 8px; border-radius:99px; font-size:11.5px; font-weight:600; }
+  .confirmed { background:var(--soft); color:var(--brand); } .cancelled { background:#fde2e7; color:var(--red); }
+  .lang { background:#eef2ff; color:#3730a3; }
+  .event { border-bottom:1px solid var(--line); padding:10px 0; font-size:13px; }
+  .event .top { color:var(--muted); font-size:11.5px; margin-bottom:3px; }
+  .event .u { font-weight:600; } .event .r { color:var(--muted); }
+  .empty { color:var(--muted); font-size:13px; padding:10px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>✚ MediVoice · Staff dashboard</h1>
+  <span class="live">Live · updates every 2 seconds</span>
+</header>
+<main>
+  <div class="stats">
+    <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Bookings</div></div>
+    <div class="stat"><div class="n" id="sEn">0</div><div class="l">English calls</div></div>
+    <div class="stat"><div class="n" id="sSi">0</div><div class="l">සිංහල calls</div></div>
+    <div class="stat"><div class="n" id="sTa">0</div><div class="l">தமிழ் calls</div></div>
+    <div class="stat"><div class="n" id="sAvg">–</div><div class="l">Avg response time</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Appointments</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Est. time</th><th>Queue</th><th>Lang</th><th>Status</th></tr></thead>
+        <tbody id="bookings"><tr><td colspan="8" class="empty">No bookings yet. Make one by voice!</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Live conversation log</h2>
+      <div id="events"><div class="empty">Waiting for the first call…</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Doctors (fictional demo data)</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>Specialty</th><th>සිංහල</th><th>தமிழ்</th><th>Fee (LKR)</th><th>Sessions (2 hours)</th><th>Next session</th></tr></thead>
+      <tbody id="doctors"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const LANG = { en: "English", si: "සිංහල", ta: "தமிழ்" };
+const seen = new Set();
+let first = true;
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+function time12(t) { const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m).padStart(2,"0")} ${h >= 12 ? "PM" : "AM"}`; }
+
+async function refresh() {
+  try {
+    const [bookings, events, doctors] = await Promise.all(
+      ["/api/bookings", "/api/events", "/api/doctors"].map(u => fetch(u).then(r => r.json())));
+
+    // bookings table
+    const tb = document.getElementById("bookings");
+    if (bookings.length) {
+      tb.innerHTML = bookings.map(b => {
+        const isNew = !first && !seen.has(b.id + b.status);
+        return `<tr class="${isNew ? "fresh" : ""}">
+          <td><b>${esc(b.id)}</b></td><td>${esc(b.patient_name)}<br><span style="color:#5d7570;font-size:12px">${esc(b.phone)}</span></td>
+          <td>${esc(b.doctor)}<br><span style="color:#5d7570;font-size:12px">${esc(b.specialty)}</span></td>
+          <td>${esc(b.date)}</td><td>${time12(b.time)}</td><td>${b.queue_number ?? ""}</td>
+          <td><span class="tag lang">${LANG[b.language] || esc(b.language)}</span></td>
+          <td><span class="tag ${b.status}">${esc(b.status)}</span></td></tr>`;
+      }).join("");
+      bookings.forEach(b => seen.add(b.id + b.status));
+    }
+    first = false;
+
+    // stats
+    const ok = bookings.filter(b => b.status === "confirmed");
+    document.getElementById("sTotal").textContent = ok.length;
+    ["en", "si", "ta"].forEach(l => {
+      document.getElementById("s" + l[0].toUpperCase() + l[1]).textContent = events.filter(e => e.language === l).length;
+    });
+    if (events.length) {
+      const avg = events.reduce((n, e) => n + e.total_ms, 0) / events.length / 1000;
+      document.getElementById("sAvg").textContent = avg.toFixed(1) + "s";
+    }
+
+    // conversation log
+    if (events.length) {
+      document.getElementById("events").innerHTML = events.slice(0, 12).map(e => `
+        <div class="event">
+          <div class="top">${e.time} · call …${esc(e.session)} · <span class="tag lang">${LANG[e.language]}</span>
+            ${e.tools.length ? " · 🔧 " + e.tools.map(esc).join(", ") : ""} · ${(e.total_ms/1000).toFixed(1)}s</div>
+          <div class="u">🗣 ${esc(e.user)}</div>
+          <div class="r">🤖 ${esc(e.reply)}</div>
+        </div>`).join("");
+    }
+
+    // doctors
+    document.getElementById("doctors").innerHTML = doctors.map(d => `
+      <tr><td>${d.id}</td><td>${esc(d.name)}</td><td>${esc(d.specialty)}</td>
+      <td>${esc(d.specialty_si)}</td><td>${esc(d.specialty_ta)}</td><td>${d.fee_lkr.toLocaleString()}</td>
+      <td>${esc(d.schedule)}<br><span style="color:#5d7570;font-size:12px">max ${d.max_patients} patients</span></td>
+      <td>${d.next_session ? `${esc(d.next_session.date)} · ${d.next_session.booked}/${d.next_session.max_patients} booked` : "—"}</td></tr>`).join("");
+  } catch (e) { console.warn("Refresh failed", e); }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

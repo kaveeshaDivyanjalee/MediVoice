@@ -1,0 +1,22 @@
+# ---- Web server ----
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+
+# ---- Brain: talk to the local LLM in Ollama ----
+ollama>=0.6
+
+# ---- Cloud mode (fast): Google Gemini for the brain + ears ----
+google-genai>=1.0
+
+# ---- Ears: speech-to-text ----
+faster-whisper>=1.1          # English + language detection
+transformers>=4.44           # Sinhala & Tamil fine-tuned Whisper, MMS TTS
+torch>=2.2                   # (on Windows with NVIDIA GPU, see README for the CUDA install)
+
+# ---- Mouth: text-to-speech ----
+piper-tts>=1.3               # Sinhala "Dilu" voice
+kokoro>=0.9.4                # English voice (optional - app falls back to MMS English)
+soundfile>=0.12
+numpy>=1.26
+huggingface_hub>=0.23

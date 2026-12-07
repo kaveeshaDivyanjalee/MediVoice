@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+data/
+models/
+outputs/
+*.wav
+.env
+.claude/
+.claude/
