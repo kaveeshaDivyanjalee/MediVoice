@@ -1,367 +1,315 @@
-# MediVoice – Trilingual AI Voice Receptionist for Clinics
+# MediVoice — Trilingual AI Voice Receptionist for Clinics
 
-**English · සිංහල · தமிழ்** — a voice agent that books doctor appointments.
-It runs **100% locally and for free**: no cloud API, no API key, no cost per call.
+**English · සිංහල (Sinhala) · தமிழ் (Tamil)**: a voice agent that finds doctors, checks
+their sessions, and books or cancels channelling appointments, answering patients
+**by voice in their own language**. Clinic staff follow every booking live on a
+detailed dashboard.
+
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-3.5_Flash--Lite-4285F4?logo=googlegemini&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-Qwen3_4B-000000?logo=ollama&logoColor=white)
+![Whisper](https://img.shields.io/badge/Whisper-faster--whisper_·_CTranslate2-412991)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 
 > All doctors, patients and the clinic address are **fictional demo data**.
-> The agent does **not** give medical advice.
+> The agent does **not** give medical advice; emergencies are directed to **1990** (Suwa Seriya).
+
+<!--
+  Screenshots: save them in a docs/ folder and remove this comment, e.g.
+  ![Voice agent](docs/voice-agent.png)
+  ![Staff dashboard](docs/dashboard.png)
+-->
 
 ---
 
-## Part 1 – What you are building (simple explanation)
+## ✨ Highlights
 
-A patient holds a button and speaks. The agent listens, understands, checks
-the database, books the appointment, and **answers back in the same language**.
-Clinic staff watch new bookings appear **live** on a dashboard.
-
-```
-🎤 Patient speaks (English / Sinhala / Tamil)
-   │
-   ▼
-[1] EARS  – Speech-to-Text (STT)
-      • Language detector (Whisper) decides: en / si / ta
-      • Sends the audio to the best model for that language
-   │  text
-   ▼
-[2] BRAIN – Local LLM in Ollama (Qwen3)
-      • Understands the request
-      • Calls TOOLS (Python functions) when it needs real data
-   │        │
-   │        ▼
-   │   [3] HANDS – Tools + SQLite database
-   │        find_doctors · check_availability · book_appointment
-   │        cancel_appointment · get_clinic_info
-   │  reply text
-   ▼
-[4] MOUTH – Text-to-Speech (TTS), one voice per language
-   │
-   ▼
-🔊 Patient hears the answer      📊 Staff dashboard updates live
-```
-
-### Why separate parts? ("cascaded pipeline")
-Each part is a separate model, and they pass **text** to each other.
-So you can **swap one part** without touching the others.
-Big global models are weak in Sinhala and Tamil, so we plug in
-**Sri Lankan / Tamil fine-tuned models** exactly where they are needed.
+- 🗣️ **Speaks three languages**: English, Sinhala and Tamil. It detects the language automatically, and the language can change mid-call.
+- 🧠 **A real AI agent with tool calling**: the LLM decides *what* to do; Python tools read and write the database.
+- 🏥 **Sri Lankan channelling-centre workflow**: 2-hour doctor sessions with a patient limit, **queue numbers** and **estimated times**.
+- ✅ **Confirmation enforced in code**: nothing is booked until the patient says "yes" to a read-back of the details.
+- ⚡ **Hybrid cloud + local**: Gemini for speed, local fine-tuned models where they are more accurate, and an **automatic offline fallback** (Ollama) if the cloud fails.
+- 🙂 **Animated receptionist avatar ("Medi")**: she blinks, looks around, nods, smiles, and moves her mouth in 6 shapes that follow her voice, all in the browser.
+- 📊 **Detailed staff dashboard**: KPIs, session queues, bookings, patient histories, doctor schedules and a live call log, with CSV export and cancellation.
+- 🧪 **Tested and measured**: tool tests, a script-guard test suite and an agent evaluation in 3 languages (**13/13 passing, ~1.8 s per brain turn**).
 
 ---
 
-## Part 2 – Technologies used (and why)
+## 🏗️ Architecture
 
-| Part | Technology | Why this one |
+A **cascaded voice pipeline**: each stage is a separate model passing text to the
+next, so any stage can be swapped. The best model is used for each language.
+
+```mermaid
+flowchart LR
+    MIC["🎤 Browser mic<br/>hold-to-talk<br/>16 kHz WAV"] --> EARS
+    subgraph EARS["👂 Ears · speech-to-text"]
+        G1["Gemini: language ID<br/>+ English transcript"]
+        SI["Sinhala Whisper<br/>(CTranslate2 int8)"]
+        TA["Tamil Whisper<br/>(CTranslate2 int8)"]
+    end
+    EARS -->|text + language| BRAIN
+    subgraph BRAIN["🧠 Brain · LLM agent"]
+        G2["Gemini 3.5 Flash-Lite<br/>function calling"]
+        OL["Ollama · Qwen3 4B<br/>(offline fallback)"]
+    end
+    BRAIN <-->|tool calls| TOOLS["🛠️ Tools + rules<br/>find_doctors · check_availability<br/>book · cancel · clinic_info"]
+    TOOLS <--> DB[("SQLite<br/>doctors · sessions · bookings")]
+    BRAIN -->|reply text| GUARD["🔤 Script guard"]
+    GUARD --> MOUTH
+    subgraph MOUTH["🔊 Mouth · text-to-speech"]
+        EN["Kokoro-82M (EN)"]
+        SIV["Piper 'Dilu' (SI)"]
+        TAV["Meta MMS-TTS (TA)"]
+    end
+    MOUTH --> UI["🙂 Avatar lip-sync<br/>+ chat UI"]
+    DB --> DASH["📊 Staff dashboard<br/>(live)"]
+```
+
+**One turn, step by step**
+1. The browser records the voice, converts it to a 16 kHz mono WAV and sends it to FastAPI.
+2. **Ears**: Gemini identifies the language. English is transcribed by Gemini; Sinhala and Tamil go to local fine-tuned Whisper models, which hear these languages more accurately.
+3. **Brain**: the agent (Gemini, or Qwen3 via Ollama as a fallback) reads the conversation plus a *facts* memory of earlier tool results, and calls tools as needed.
+4. **Tools** apply all business rules (valid date, session exists and isn't full, 10-digit phone, no duplicate booking…) against SQLite.
+5. **Script guard**: if a Tamil or Sinhala reply contains letters from another script, it is rewritten once (or cleaned) before it is spoken.
+6. **Mouth**: the reply is spoken by the voice for that language; the avatar's mouth follows the audio.
+
+---
+
+## 🧰 Technologies used
+
+### Backend
+| Area | Technology | Role in the project |
 |---|---|---|
-| Web server | **FastAPI** + Uvicorn | Modern, fast Python API framework. Industry standard. |
-| Web UI | Plain **HTML + JavaScript** | Records the mic, converts it to 16 kHz WAV in the browser. No build tools needed. |
-| Brain (LLM) | **Ollama** + **Qwen3** (`qwen3:8b` or `qwen3:4b`) | Runs open LLMs on your own laptop. Qwen3 has strong **tool calling** and supports 100+ languages. |
-| Agent pattern | **Tool calling** (function calling) | The LLM decides *what* to do; Python code *does* it safely. This is how real AI agents work. |
-| Database | **SQLite** | A full database in one file. Built into Python. |
-| Ears – English + language detection | **faster-whisper** (Whisper `small`) | 4× faster than normal Whisper, runs on CPU. Detects ~99 languages. |
-| Ears – Sinhala | `SinhaSpeech/whisper-small-sinhala-run12-best` | Whisper fine-tuned for Sinhala (University of Moratuwa project). Much better than plain Whisper. |
-| Ears – Tamil | `vasista22/whisper-tamil-small` | Whisper fine-tuned for Tamil. |
-| Mouth – English | **Kokoro-82M** | Tiny (82M), fast and natural. One of the most popular open TTS models. Falls back to MMS English. |
-| Mouth – Sinhala | **Piper** + "Dilu" Sinhala voice | ONNX model, very fast on CPU. |
-| Mouth – Tamil | **Meta MMS-TTS Tamil** (VITS) | Open Tamil voice from Meta's Massively Multilingual Speech project. |
+| Language | **Python 3.11** | Whole backend |
+| Web framework | **FastAPI**, **Uvicorn**, **Pydantic**, python-multipart | REST API (`/api/voice`, `/api/text`, `/api/staff/data`, …), file uploads, static pages |
+| Database | **SQLite** (`sqlite3`) | Doctors, 2-hour sessions, bookings with queue numbers |
+| Config | `.env` file (custom loader, no extra package) | API key and provider settings, kept out of Git |
 
-**Industry-style design choices you can talk about in interviews:**
-1. **Business rules live in code, not in the LLM.** The LLM can *ask* to book a full session, but `book_appointment()` refuses. This makes the agent reliable.
-2. **Confirm before acting.** The agent repeats the details and asks "Shall I confirm?" before booking.
-3. **Safety guardrails.** No medical advice. Emergencies → "Call 1990".
-4. **Latency is measured** for each part (ears / brain / mouth) and shown on screen.
-5. **Language can change mid-call**: the system prompt is rebuilt every turn.
+### AI: the brain (LLM agent)
+| Technology | Role |
+|---|---|
+| **Google Gemini 3.5 Flash-Lite** via the **`google-genai` SDK** | Main brain: manual **function calling** (tools passed as Python functions), minimal thinking for low latency, retry on rate limits (429) |
+| **Ollama** + **Qwen3 4B Instruct (2507, q4_K_M)** | Fully local, offline fallback brain with the same tools |
+| **Tool calling / agent loop** | The LLM chooses tools; code executes them and returns JSON results; up to 5 tool rounds per turn |
+| **Prompt engineering** | Per-language system prompt rebuilt every turn, booking steps, safety rules, spoken-style replies |
+
+### AI: the ears (speech-to-text)
+| Technology | Role |
+|---|---|
+| **Gemini** (audio input + JSON schema output) | Language identification (en/si/ta) and English transcription |
+| **SinhaSpeech `whisper-small-sinhala`** (University of Moratuwa) | Sinhala speech recognition |
+| **`vasista22/whisper-tamil-small`** | Tamil speech recognition |
+| **faster-whisper** + **CTranslate2 (int8)** | Fine-tuned Hugging Face models converted to int8: **~35 s → ~8 s** (Sinhala) and **~99 s → ~7 s** (Tamil) on a laptop CPU |
+| **Hugging Face Transformers** | Backup pipeline for the fine-tuned models |
+| Whisper `small` (faster-whisper) | Fully local English ears in offline mode |
+
+### AI: the mouth (text-to-speech)
+| Language | Technology |
+|---|---|
+| English | **Kokoro-82M** (falls back to Meta MMS-TTS English) |
+| Sinhala | **Piper** (ONNX) with the **"Dilu"** Sinhala voice |
+| Tamil | **Meta MMS-TTS Tamil** (VITS, PyTorch) |
+
+### Frontend
+| Technology | Role |
+|---|---|
+| **HTML5, CSS3, vanilla JavaScript** | Patient page and staff dashboard, no build tools or frameworks |
+| **Web Audio API** | Microphone capture, resampling to 16 kHz, WAV encoding in the browser, `AnalyserNode` for mic level and lip-sync |
+| **SVG + requestAnimationFrame** | Animated avatar: random blinks, gaze, brows, nods, smiles, 6 mouth shapes chosen from loudness + spectral centroid |
+| **Responsive CSS (Grid / Flexbox)** | Desktop and mobile layouts |
+| **Google Fonts**: Plus Jakarta Sans, Noto Sans Sinhala, Noto Sans Tamil | Clear text in all three scripts |
+
+### Supporting libraries and tools
+`PyTorch` · `NumPy` · `soundfile` · `huggingface_hub` · `ctranslate2` · `Git` / `GitHub`
 
 ---
 
-## Part 3 – Project structure
+## 🧠 Engineering decisions (and why)
+
+1. **Business rules live in code, not in the LLM.** The model can *ask* to book a full session; `book_appointment()` refuses. Every argument is validated.
+2. **Two-step booking enforced in code.** The first `book_appointment` call only checks the details and returns them for read-back; the booking happens only when the *same* details come again in a later turn, after the patient says yes.
+3. **"Facts" memory per call.** Tool results (doctor ids, available dates) are injected into the prompt, so the agent never guesses an id or reuses one doctor's times for another.
+4. **Best model per language.** Gemini misheard spoken Sinhala, so Sinhala and Tamil use local fine-tuned Whisper models, made fast with int8 CTranslate2.
+5. **Graceful degradation.** Gemini fails (offline, quota) → local Ollama model → a polite "busy" message in the caller's language. The app never crashes mid-call.
+6. **Script guard.** Small models sometimes mix in letters from other Indian scripts (e.g. Hindi or Malayalam letters in a Tamil reply). The code detects them by Unicode range, asks Gemini to rewrite the reply once, and drops the bad words as a last resort.
+7. **Sessions, not exact slots.** Like real Sri Lankan channelling centres: one 2-hour session per working day with a maximum number of patients. The estimated time = `start + (queue − 1) × (120 min ÷ max patients)`. A cancelled queue number is reused.
+8. **Safety guardrails.** No diagnosis or medicine names; if a caller describes an emergency (chest pain, can't breathe…), the agent tells them to call 1990 immediately.
+9. **Measured, not guessed.** Each reply shows the time for the ears, brain and voice; an evaluation script scores the agent in all three languages.
+10. **Privacy-aware.** The API key lives in a git-ignored `.env`; tests use temporary databases so real bookings are never touched.
+
+---
+
+## 📊 Results
+
+| Test | Result |
+|---|---|
+| Tool tests (`scripts/test_tools.py`), 15+ checks: booking, queue numbers, full sessions, duplicates, bad phone numbers, cancellation | ✅ all pass |
+| Script guard tests (`scripts/test_script_guard.py`) | ✅ 10/10 |
+| Agent evaluation (`scripts/eval_agent.py`): 13 conversations in EN/SI/TA, incl. full booking, doctor switch, time outside a session, medical advice refusal, emergency | ✅ **13/13**, average **~1.8 s** per brain turn |
+
+**Typical timings on a laptop CPU (no GPU)**
+
+| Stage | English | Sinhala | Tamil |
+|---|---|---|---|
+| Ears | ~3 s (Gemini) | ~7–13 s (local) | ~7–10 s (local) |
+| Brain | ~1–3 s (Gemini) | ~1–3 s | ~1–3 s |
+| Mouth | ~9–16 s (Kokoro) | **~1–3 s** (Piper) | ~9 s (MMS) |
+
+---
+
+## 📁 Project structure
 
 ```
 medivoice/
 ├── app/
-│   ├── config.py       ← all settings in one place (model names etc.)
-│   ├── database.py     ← SQLite tables + fictional doctors and 2-hour sessions
-│   ├── tools.py        ← the 5 tools (the agent's "hands") + business rules
-│   ├── agent.py        ← the agent loop with Ollama (the "brain")
-│   ├── stt.py          ← speech-to-text + language detection (the "ears")
-│   ├── tts.py          ← text-to-speech for 3 languages (the "mouth")
-│   └── main.py         ← FastAPI server that connects everything
+│   ├── config.py       ← all settings; loads .env
+│   ├── database.py     ← SQLite tables, fictional doctors, 2-hour sessions
+│   ├── tools.py        ← the 5 agent tools + all business rules
+│   ├── agent.py        ← agent loop, facts memory, booking guard, script guard
+│   ├── gemini.py       ← Gemini client, rate-limit retry, error messages
+│   ├── stt.py          ← speech-to-text (Gemini + local fine-tuned Whisper)
+│   ├── tts.py          ← text-to-speech for 3 languages
+│   └── main.py         ← FastAPI server and API endpoints
 ├── static/
-│   ├── index.html      ← voice agent page (hold-to-talk)
-│   └── dashboard.html  ← live staff dashboard
+│   ├── index.html      ← patient voice page with the animated avatar
+│   └── dashboard.html  ← staff dashboard
 ├── scripts/
-│   ├── test_tools.py      ← test database + tools (no AI)
-│   ├── chat_cli.py        ← text chat with the agent in the terminal
-│   ├── download_models.py ← download all speech models once
-│   └── test_speech.py     ← test voices + speech recognition
+│   ├── test_tools.py         ← database + tools tests (no AI)
+│   ├── test_script_guard.py  ← mixed-script guard tests
+│   ├── eval_agent.py         ← agent evaluation in 3 languages (--audio for ears)
+│   ├── compare_ears.py       ← compare local vs Gemini ears on saved clips
+│   ├── chat_cli.py           ← text chat with the agent in the terminal
+│   ├── download_models.py    ← download the speech models once
+│   └── test_speech.py        ← test the voices and speech recognition
+├── .env.example        ← settings template (copy to .env)
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## Part 4 – Step-by-step build (1–2 days)
+## 🚀 Getting started
 
-### What you need
-- **Python 3.11** (some speech libraries are slow to support the newest Python, so 3.11 is the safest choice)
-- **16 GB RAM** recommended (8 GB works with `qwen3:4b`)
-- About **10 GB free disk** (LLM ~5 GB + speech models ~3 GB)
-- An NVIDIA GPU is **optional**. Everything also runs on CPU, just slower.
-- Chrome or Edge browser (for the microphone)
+### Requirements
+- **Python 3.11**, **Git**, Chrome or Edge (for the microphone)
+- **16 GB RAM** recommended; ~10 GB free disk for the models
+- A free **Google Gemini API key** for the fast mode ([Google AI Studio](https://aistudio.google.com)); optional
+- **Ollama** for the offline brain/fallback ([ollama.com](https://ollama.com/download)); optional if you use Gemini
+- An NVIDIA GPU is optional; everything runs on CPU
 
----
-
-### STEP 1 – Install Ollama and download the LLM (Day 1, ~20 min)
-
-1. Download and install Ollama from **https://ollama.com/download**.
-2. Open a terminal (in VS Code: *Terminal → New Terminal*) and run:
-
-```bash
-ollama pull qwen3:8b
-```
-
-> Laptop with 8 GB RAM? Use the smaller model: `ollama pull qwen3:4b`
-> and set it in `app/config.py` → `OLLAMA_MODEL = "qwen3:4b"`.
-
-3. Quick test:
-
-```bash
-ollama run qwen3:8b "Say hello in Sinhala and Tamil"
-```
-
-Type `/bye` to exit. Ollama keeps running in the background.
-
----
-
-### STEP 2 – Set up the Python project (~20 min)
-
-1. Unzip the project and open the `medivoice` folder in VS Code (*File → Open Folder*).
-2. Create a virtual environment (a private box for this project's packages):
-
-**Windows (PowerShell):**
+### 1. Clone and install
 ```powershell
+git clone https://github.com/kaveeshaDivyanjalee/MediVoice.git
+cd MediVoice
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
-```
-**Mac / Linux:**
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-```
-
-You should now see `(.venv)` at the start of the terminal line.
-
-3. **Only if you have an NVIDIA GPU**, install the GPU version of PyTorch first.
-   Go to **https://pytorch.org/get-started/locally/**, choose your system + CUDA,
-   and run the `pip install torch ...` command it shows you.
-
-4. Install everything:
-```bash
 pip install -r requirements.txt
 ```
+(macOS/Linux: `python3.11 -m venv .venv && source .venv/bin/activate`)
 
-> If PowerShell says "running scripts is disabled", run once:
-> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+### 2. Add your settings
+Copy `.env.example` to `.env` and set your key:
+```
+GEMINI_API_KEY=your-key-here
+LLM_PROVIDER=gemini
+STT_PROVIDER=gemini
+FALLBACK_TO_LOCAL=true
+PRELOAD_MODELS=true
+```
+`.env` is git-ignored, so your key is never uploaded.
 
----
-
-### STEP 3 – Test the database and tools (~5 min)
-
-```bash
-python -m scripts.test_tools
+### 3. (Optional) Local fallback brain
+```powershell
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+ollama serve
 ```
 
-✅ Expected: `ALL TOOL TESTS PASSED`
-
-**What this proves:** the "hands" work. You can find doctors, check a session,
-book (queue number + estimated time), block a full session, reject a bad phone
-number and cancel — all without any AI. Good engineers always test the tools first.
-The test uses a temporary database, so your real bookings are not touched.
-
-**How appointments work:** each doctor has one 2-hour session on each working day
-with a maximum number of patients (set per doctor in `app/database.py`). The patient
-chooses the date and gets a queue number and an estimated time:
-`session start + (queue number − 1) × (120 min ÷ max patients)`.
-
----
-
-### STEP 4 – Talk to the agent by typing (~30 min)
-
-```bash
-python -m scripts.chat_cli
-```
-
-Try these conversations:
-```
-You: I want to see a skin doctor tomorrow
-You: 5 PM please
-You: My name is Kamal, phone 0771234567
-You: yes
-```
-```
-You: හෙට ළමා වෛද්‍යවරයෙක් හමුවෙන්න ඕනේ
-```
-```
-You: நாளைக்கு இதய மருத்துவரைப் பார்க்க வேண்டும்
-```
-
-You will see the tools it uses, like `🔧 find_doctors({'specialty': 'skin'})`.
-
-**What this proves:** the "brain" + "hands" work together (the agent loop).
-
----
-
-### STEP 5 – Download the speech models (~30–60 min, one time)
-
-```bash
+### 4. Download the speech models (one time, ~2–3 GB)
+```powershell
 python -m scripts.download_models
 ```
 
-This downloads about 2–3 GB. After this, the app works **offline**.
+### 5. Run
+```powershell
+python -m uvicorn app.main:app --port 8000
+```
+- **http://localhost:8000**: voice agent (hold the button or the **Space** bar and speak)
+- **http://localhost:8000/dashboard**: staff dashboard
 
----
-
-### STEP 6 – Test the voices and speech recognition (~10 min)
-
-```bash
-python -m scripts.test_speech
+### 6. Test
+```powershell
+python -m scripts.test_tools
+python -m scripts.test_script_guard
+python -m scripts.eval_agent
 ```
 
-It creates `outputs/sample_en.wav`, `sample_si.wav`, `sample_ta.wav`.
-**Play them** to hear each voice. It also feeds each file back into the
-speech recogniser and prints what it heard.
+### Settings (`.env`)
+| Setting | Default | Meaning |
+|---|---|---|
+| `GEMINI_API_KEY` | – | Enables cloud mode |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model |
+| `LLM_PROVIDER` | `gemini` if a key is set, else `local` | Brain: `gemini` or `local` (Ollama) |
+| `STT_PROVIDER` | same as `LLM_PROVIDER` | Ears: `gemini` or `local` |
+| `STT_LOCAL_LANGUAGES` | `si,ta` | Languages always heard by the local fine-tuned models |
+| `FALLBACK_TO_LOCAL` | `true` | Use the local models automatically if Gemini fails |
+| `OLLAMA_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | Local LLM |
+| `PRELOAD_MODELS` | `false` | Load the speech models at startup (slower start, faster first reply) |
+| `SAVE_VOICE_CLIPS` | `true` | Save voice messages to `outputs/clips/` for testing |
+
+To run **100% offline**, set `LLM_PROVIDER=local` and `STT_PROVIDER=local`.
 
 ---
 
-### STEP 7 – Run the full voice agent 🎉 (Day 2)
+## 🖥️ Features in detail
 
-```bash
-uvicorn app.main:app --reload
-```
+### Patient voice page
+- Hold-to-talk (mouse, touch or Space bar), or type
+- Language selector: Auto / English / සිංහල / தமிழ்
+- **Doctor cards** with the next available dates (click a date to ask for it)
+- **Booking ticket**: queue number, estimated time, doctor, date, session and fee
+- Animated avatar with listening / thinking / speaking states; talking over her stops her voice
+- Optional "Technical details": timings per stage, tools used, models, fallback notes
 
-Open in Chrome or Edge:
-- **http://localhost:8000** → the voice agent
-- **http://localhost:8000/dashboard** → the live staff dashboard (open in a second window)
-
-How to use:
-1. Allow microphone access.
-2. **Hold** the button (or hold the **Space bar**), speak, then **release**.
-3. The agent replies in text **and** voice.
-4. Each reply shows the time taken by the ears, brain and mouth, plus the tools used.
-5. Use the **Language** box if auto-detection picks the wrong language.
-6. You can also **type** messages (great for testing).
-
-> The **first** voice message in each language is slow, because that model
-> loads into memory. After that it is faster.
-> To load everything at startup instead:
-> Windows: `$env:PRELOAD_MODELS="true"; uvicorn app.main:app`
-> Mac/Linux: `PRELOAD_MODELS=true uvicorn app.main:app`
+### Staff dashboard
+- **Overview**: today's appointments, upcoming bookings, patients, % of places filled, expected fees, cancellations, reply time; today's sessions; bookings-per-day chart; load per doctor
+- **Sessions & queue**: pick a day → each session's booked/free places → click for **every queue place with its estimated time and patient**
+- **Bookings**: search and filters (doctor, status, language, date), **CSV export**, cancel
+- **Patients**: grouped by phone number, with languages, next/last visit and full history
+- **Doctors**: specialty in 3 languages, weekly schedule, session time, capacity, fee, 14-day load
+- **Live calls**: what callers said, the agent's replies, tools used and timings
+- Updates automatically every 3 seconds
 
 ---
 
-### STEP 8 – Record the demo + publish (~2 hours)
+## ⚠️ Honest limitations
 
-**Demo video idea (60–90 seconds):** put the voice page and the dashboard side by side.
-1. Book an appointment **in English** → booking appears on the dashboard.
-2. Book one **in Sinhala** → new row appears, language tag "සිංහල".
-3. Book one **in Tamil**.
-4. **Cancel** one booking by its ID.
-5. Ask for medical advice → show the agent politely refusing (safety).
+- **Push-to-talk**, not continuous streaming.
+- **Voice speed**: the English (Kokoro) and Tamil (MMS) voices take ~9–16 s on a CPU; Sinhala (Piper) takes 1–3 s.
+- **Long Sinhala speech** can make Whisper repeat words; short sentences work best.
+- **Code-mixed speech (Singlish/Tanglish)** is only partly supported.
+- **Free Gemini tier**: per-minute and per-day limits; audio and text are sent to Google and may be used to improve its products, which is fine for fictional demo data but not for real patients.
+- **No staff login** on the dashboard; this is a local demo.
+- **Model licences**: MMS-TTS is **CC-BY-NC 4.0** (non-commercial). Check every model licence before commercial use.
 
-**GitHub:**
-```bash
-git init
-git add .
-git commit -m "MediVoice: trilingual local AI voice receptionist"
-```
-Create a new repo on GitHub and push. The `.gitignore` already skips
-the database, models and the virtual environment.
+## 🛣️ Roadmap
 
----
-
-## Part 4b – Fast cloud mode with Google Gemini (optional)
-
-On a normal laptop without a GPU, the local models are slow (a reply can take
-minutes). Cloud mode moves the **ears** and the **brain** to Google Gemini, so a
-reply takes a few seconds. The **mouth** (the Sinhala, Tamil and English voices)
-and the **tools + database** still run on your computer.
-
-```
-🎤 → [Ears: Gemini – transcript + language] → [Brain: Gemini + your tools] → [Mouth: local voices] → 🔊
-```
-
-1. Get a free API key at **https://aistudio.google.com** → *Get API key* (no card needed).
-   Tip: create a separate project for MediVoice, because free limits are per project.
-2. Copy `.env.example` to `.env` (same folder) and paste your key:
-   ```
-   GEMINI_API_KEY=your-key
-   ```
-   `.env` is in `.gitignore`, so the key is never uploaded to GitHub.
-3. Start the app as usual. The status line shows *Brain + ears: gemini-… (cloud)*.
-4. Measure speed and accuracy:
-   ```bash
-   python -m scripts.eval_agent          # brain tests in 3 languages
-   python -m scripts.eval_agent --audio  # + ears tests
-   ```
-
-**Best ears per language:** Gemini Flash Lite hears English well, but it mishears
-spoken Sinhala and rewrites it into formal written Sinhala. So in cloud mode,
-Sinhala and Tamil are still heard by the local fine-tuned models (SinhaSpeech,
-Tamil Whisper), converted once to a fast int8 format (~8 s instead of ~35 s on a
-laptop CPU). Gemini only detects the language. Change this with `STT_LOCAL_LANGUAGES`.
-Every voice message is saved in `outputs/clips/`; compare both ears on your own
-voice with `python -m scripts.compare_ears`.
-
-**Memory + confirmation:** tool results (doctor ids, free times) are kept for the
-whole call, so the agent never guesses an id. Booking needs two steps in code:
-the first `book_appointment` call only checks the details; it books only when the
-same details come again after the patient says yes.
-
-**Safety net:** if Gemini fails (no internet, or the free daily limit is used
-up), the app automatically uses the local models instead, and the reply shows a ⚠ chip.
-Set `LLM_PROVIDER=local` and `STT_PROVIDER=local` in `.env` to run 100% offline.
-
-**Good to know:** the free tier has per-minute and per-day limits that Google
-can change; each voice turn uses about 3–4 requests. In cloud mode the patient's
-audio and text are sent to Google, and on the free tier Google may use them to
-improve its products – fine for this fictional demo data, not for real patients.
+- [ ] Faster voices: Piper English voice; faster Tamil TTS
+- [ ] Anti-repetition settings for Sinhala speech recognition
+- [ ] Sentence-by-sentence audio streaming
+- [ ] Real-time streaming with VAD and barge-in (e.g. Pipecat)
+- [ ] Phone calls (SIP / Twilio) and SMS confirmations
+- [ ] Staff login and roles for the dashboard
 
 ---
 
-## Part 5 – Troubleshooting
+## 🙏 Credits
 
-| Problem | Fix |
-|---|---|
-| Page says "Ollama is not running" | Open the Ollama app, or run `ollama serve` |
-| "Model not found" | `ollama pull qwen3:8b` (or the model in `config.py`) |
-| Replies are very slow | Use `qwen3:4b`; close other apps; first message per language is always slower |
-| Wrong language detected | Choose the language in the drop-down instead of "Auto-detect" |
-| Agent replies in English to Sinhala | Small models are weaker in Sinhala. Try `qwen3:8b` or larger, or a newer model, and test in `chat_cli` |
-| Kokoro error on install | It is optional. Remove it from `requirements.txt`; English falls back to MMS automatically |
-| Microphone does not work | Use `http://localhost:8000` (not your IP). Browsers only allow mics on localhost or HTTPS |
-| Want a fresh database | `python -m app.database` |
-
----
-
-## Part 6 – Honest limitations (good to mention on LinkedIn)
-
-- **Push-to-talk**, not continuous streaming. This keeps it simple and reliable.
-- **Sinhala/Tamil speech accuracy** depends on the open fine-tuned models.
-  Mixed speech ("මට appointment එකක් book කරන්න ඕනේ") is still hard for all open models.
-- **Small local LLMs** sometimes make mistakes in Sinhala and Tamil, so the code validates every action.
-- Model licences: MMS-TTS models are **CC-BY-NC 4.0** (non-commercial). Check each model's licence before any commercial use. This project is a portfolio demo.
-
-## Part 7 – Next upgrades (after the first version works)
-
-1. **Real-time streaming with Pipecat** – replace push-to-talk with continuous
-   listening, Silero VAD and Smart Turn (semantic turn detection), and allow the
-   user to interrupt the bot. The STT, brain, tools and TTS parts stay the same.
-2. **Phone calls** – connect through LiveKit SIP or Twilio.
-3. **SMS confirmation** after booking.
-4. **Evaluation** – record 20 test sentences per language and measure word error rate and response time.
-
-## Credits
-
-- SinhaSpeech project (University of Moratuwa) – Sinhala Whisper model
-- Vasista Sai Lodagala – Tamil Whisper model
-- Chathura Dilan – Dilu Sinhala Piper voice
-- Meta AI – MMS-TTS · OpenAI – Whisper · SYSTRAN – faster-whisper
-- hexgrad – Kokoro-82M · Alibaba Qwen team – Qwen3 · Ollama
+- **SinhaSpeech** project (University of Moratuwa): Sinhala Whisper model
+- **Vasista Sai Lodagala**: Tamil Whisper model
+- **Chathura Dilan**: "Dilu" Sinhala Piper voice
+- **Meta AI**: MMS-TTS · **OpenAI**: Whisper · **SYSTRAN**: faster-whisper · **OpenNMT**: CTranslate2
+- **hexgrad**: Kokoro-82M · **Rhasspy**: Piper · **Alibaba Qwen team**: Qwen3 · **Ollama**
+- **Google**: Gemini API
